@@ -1,3 +1,6 @@
+# Private project planning
+/PLAN.md
+
 # Dependencies, generated data and build output
 node_modules/
 dist/
