@@ -1,0 +1,53 @@
+# Dependencies, generated data and build output
+node_modules/
+dist/
+src/data/generated/
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.envrc
+*.local
+.npmrc
+.netrc
+.git-credentials
+.aws/
+.ssh/
+secrets/
+secrets.json
+credentials.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+
+# Local game archive, database journals and backups
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.bak
+
+# Local logs and editor settings
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Temporary previews and scratch files
+/.scratch/

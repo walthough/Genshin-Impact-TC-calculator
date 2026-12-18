@@ -1,0 +1,55 @@
+@import "tailwindcss";
+body {
+  font:
+    14px/1.5 "Segoe UI",
+    sans-serif;
+  color: #efeff6;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+section {
+  padding: 22px;
+  border: 1px solid #30313c;
+  background: #1c1d26;
+  border-radius: 12px;
+}
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+p,
+label,
+span {
+  color: #b4b6ca;
+}
+select,
+button {
+  background: #13141c;
+  border: 1px solid #3c3e4e;
+  color: white;
+  border-radius: 6px;
+  padding: 9px;
+  cursor: pointer;
+}
+select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+button:hover,
+select:hover {
+  border-color: #b9a6ff;
+}
+hr {
+  border-color: #343543;
+  margin: 20px 0;
+}
+@media (max-width: 480px) {
+  section {
+    padding: 12px;
+  }
+  output {
+    font-size: 15px !important;
+  }
+}

@@ -1,0 +1,347 @@
+<!doctype html><meta charset=utf-8><title>Genshin TC · Workspace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111218;color:#efeff6;font:14px "Segoe UI",sans-serif;--line:#30313c;--accent:#b9a6ff;--muted:#a3a4b7;font-variant-numeric:tabular-nums}body{display:grid;grid-template-columns:205px minmax(660px,1fr) 292px;min-height:100vh}aside,section{background:#191a22;border-right:1px solid var(--line)}section{border-left:1px solid var(--line)}header,.flex,h3,button{display:flex;align-items:center;gap:10px}header{height:59px;border-bottom:1px solid var(--line);padding:0 20px;font-weight:600}aside header{font-size:18px}svg{width:17px;height:17px;flex-shrink:0}aside header svg{width:28px;height:28px;color:var(--accent)}button,input,select,textarea{font:inherit;color:inherit;background:transparent;border:0;border-radius:6px;padding:7px;min-width:0}button,select{cursor:pointer}button:hover,select:hover,input:hover{background:#323342}option{background:#24252f}button{justify-content:center}small,p,.muted,label,th{color:var(--muted);font-size:13px;font-weight:400}nav{padding:18px 12px}nav button{width:100%;justify-content:start;padding:10px;color:#c4c5d2}nav button.active{background:#342e49;color:#cdbfff}label{display:block;font-size:11px;letter-spacing:1.3px;font-weight:600;margin:26px 8px 10px}hr{border:none;border-top:1px solid var(--line);margin:21px 0}.push{margin-left:auto}.primary{background:#bba9ff;color:#201832;font-weight:600;padding:8px 13px}.primary:hover{background:#d2c5ff}main{min-width:0}article{padding:26px clamp(20px,3vw,58px);max-width:1180px;margin:auto}h1{font-size:30px;letter-spacing:-.9px;margin:0 0 6px}h3{font-size:16px;margin:0;height:52px;padding:0 16px}h3 svg{color:var(--accent)}.block,dialog{background:#1c1d26;border:1px solid var(--line);border-radius:11px;margin-top:20px;overflow:hidden}.team{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}.team button,.hero{background:linear-gradient(110deg,var(--c),#20212b 80%);overflow:hidden;padding:0;justify-content:start;text-align:left;border:1px solid #393945;height:78px;border-radius:9px;gap:4px}.team button:hover{border-color:var(--accent)}img{width:45%;max-width:95px;align-self:end}.team b{font-size:15px}.team small{display:block;margin-top:5px;font-size:12px;color:#c3c4d2}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:8px 6px;border-block:1px solid var(--line)}th{background:#181921;font-size:12px;padding-block:10px}td{cursor:pointer;height:46px}td:first-child,th:first-child{padding-left:17px}td:last-child,th:last-child{padding-right:17px}td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}td select,td input{padding:4px 0}td input{width:48px}input[type=number]{background:#12131a;text-align:center;padding:5px;border:1px solid #393a48}tr:hover td{background:#242531}.active td{background:#302b43}.active td:first-child{box-shadow:inset 3px 0 #b8a2ff}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.accent{color:var(--accent)}.summary{background:#242431;padding:15px 19px;display:flex;justify-content:space-between;align-items:center}.summary b{font-size:20px;margin-left:10px}.pair{display:flex;gap:16px}.pair>div{flex:1}.ring{width:114px;height:114px;border-radius:100%;display:grid;place-items:center;flex-shrink:0}.ring b{width:84px;height:84px;background:#1c1d26;border-radius:50%;display:grid;place-content:center;text-align:center}textarea{width:100%;resize:vertical;line-height:1.7;color:#d0d0dd;padding:0 18px;height:130px}#panel{padding:20px}#panel label{margin-left:0}#panel select,#panel input{background:#242530;border:1px solid #3a3b46;width:100%;margin-top:7px;padding:9px;text-align:left}#panel .flex{margin:13px 0}h2{font-size:21px;margin:6px 0}dialog{color:inherit;margin:auto;padding:20px;width:300px}dialog button{width:100%;justify-content:start}dialog::backdrop{background:#0008}.grip{cursor:grab;color:#89899f;letter-spacing:-4px;margin-right:5px}.mini{font-size:12px}.hero img{width:80px}.hero{gap:10px} @media(max-width:1230px){body{grid-template-columns:155px minmax(655px,1fr) 255px}article{padding:20px}nav{padding:12px 5px}.pair{flex-direction:column;gap:0}}
+</style>
+<aside><header><i data-i="star"></i>Genshin TC</header><nav id="nav"></nav></aside>
+<main><header><span class="muted">My sheets　 /</span> <span id="crumb">Hu Tao Vape</span> <button class="push" onclick="location.reload()">↺ Reset demo</button><button class="primary" onclick="menu.showModal()">＋ Add block</button></header>
+<article><h1 contenteditable>Hu Tao Vape</h1><small>Single target　 /　 Lv. 100 enemy　 /　 10% base RES</small>
+<div class="team" id="team"></div><div id="blocks"><div id="rotation" class="block"></div><div class="pair" id="pair"><div class="block" id="chart"></div><div class="block" id="notes"><h3><span class="grip">⠿</span>Sheet notes</h3><textarea>Assume Hu Tao stays below 50% HP.
+
+Vaporize all charged attacks. Use the full buff preset for the burst window.</textarea></div></div></div></article></main>
+<section><header><i data-i="sliders"></i>Inspector <small class="push">Demo data</small></header><div id="panel"></div></section>
+<dialog id="menu"><button onclick="menu.close()">×　Close</button><h2>Add block</h2><button onclick="add(false)">＋　Text note</button><button onclick="add(true)">＋　DPS formula</button></dialog>
+<script>
+const $=id=>document.getElementById(id),icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+({star:'M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z M12 8V16M8 12H16',sheet:'M4 3H20V21H4Z M4 9H20 M10 9V21',sliders:'M3 7H8M12 7H21M3 17H14M18 17H21M8 5H12V9H8Z M14 15H18V19H14Z',chart:'M10 3A9 9 0 1 0 21 14H10Z M14 2V10H22Q21 3 14 2Z',team:'M3 20Q3 13 10 13T17 20 M10 4A3.5 3.5 0 1 0 10 11A3.5 3.5 0 1 0 10 4 M17 5Q23 8 17 11 M18 14Q22 15 22 20',note:'M5 3H19V16L14 21H5Z M9 8H15M9 12H15M14 21V16H19'}[k])+'"/></svg>'
+document.querySelectorAll('i').forEach(e=>e.outerHTML=icon(e.dataset.i))
+let names=['Hu Tao','Yelan','Furina','Xianyun'],colors=['#703939','#344372','#295079','#245957'],weapons=['Staff of Homa','Aqua Simulacra','Fleuve Cendre Ferryman','Favonius Codex'],attacks=['Normal Attack 1','Charged Attack','Blood Blossom','Spirit Soother'],base=[12450,42160,12075,71400],palette=['#7dd9ce','#b39aff','#f9ca79','#fa929b'],rows=[[0,8,0,1],[1,8,1,1],[2,2,1,1],[3,1,1,1]],sel=1,duration=20,weapon=0
+const fmt=n=>Math.round(n).toLocaleString('en-US'),avg=(r,w=weapon,a=rolls)=>Math.round(base[r[0]]*(1+r[2])*buff(r[3])*buildFactor(r,w,a)*[1,.92,.88][w]),sum=()=>rows.reduce((s,r)=>s+avg(r)*r[1],0),dot=i=>'<span class="dot" style="background:'+palette[i]+'"></span>',pic=i=>'<img src="'+(i===0?'../../src/assets/Hutao':names[i])+'.png">',options=(a,v,fn)=>'<select onchange="'+fn+'">'+a.map((x,i)=>'<option '+(i===v?'selected':'')+'>'+x+'</option>').join('')+'</select>',line=(a,b)=>'<div class="flex"><small>'+a+'</small><b class="push">'+b+'</b></div>'
+$('nav').innerHTML='<label>MY SHEETS</label><button class="active">'+icon('sheet')+'Hu Tao Vape</button><label>ON THIS SHEET</label>'+['Team','Rotation','Damage split','Sheet notes'].map((x,i)=>'<button onclick="jump('+i+')">'+icon(['team','sheet','chart','note'][i])+x+'</button>').join('')+'<hr><button onclick="menu.showModal()">＋ Add block</button>'
+function jump(i){if(i===0)return openBuild(0);$(['team','rotation','chart','notes'][i]).scrollIntoView({block:'center'});if(i<2){sel=i?1:-1;render()}if(i===3)$('notes').querySelector('textarea').focus()}
+$('nav').firstElementChild.nextElementSibling.onclick=()=>window.scrollTo(0,0)
+function drawTeam(){ $('team').innerHTML=names.map((n,i)=>'<button style="--c:'+colors[i]+'" onclick="sel='+(-1-i)+';if(!'+i+') openBuild(0);else render()">'+pic(i)+'<div><b>'+n+'</b><small>Lv. 90 · C'+(i?0:config.con)+'</small></div></button>').join('')
+}
+function edit(i,j,v){rows[i][j]=v;sel=i;render()}
+function render(){
+drawTeam();paintBuild()
+$('rotation').innerHTML='<h3><span class="grip">⠿</span>'+icon('sheet')+'Rotation <small class="push">Duration</small><input type=number min=1 style="width:64px" value="'+duration+'" onchange="duration=Math.max(1,+this.value);render()"><small>sec</small></h3><table><thead><tr>'+['Attack','Hits','Reaction','Buffs','Avg. DMG','Total DMG'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>{
+const choice=(a,j)=>options(a,r[j],'edit('+i+','+j+',this.selectedIndex)')
+return '<tr class="'+(sel===i?'active':'')+'" onclick="if(event.target.tagName===\'TD\'){sel='+i+';render()}"><td>'+dot(r[0])+choice(attacks,0)+'</td><td><input type=number min=0 value="'+r[1]+'" onchange="edit('+i+',1,Math.max(0,Math.floor(+this.value)))"></td><td style="color:'+(r[2]?'#8cd9f9':'#aaaaba')+'">'+choice(['None','Vaporize'],2)+'</td><td>'+choice(presetNames,3)+'</td><td>'+fmt(avg(r))+'</td><td><b>'+fmt(avg(r)*r[1])+'</b></td></tr>'}).join('')+'</tbody></table><button class="accent" style="margin:5px" onclick="sel=rows.push([0,1,0,1])-1;render()">＋ Add attack</button><div class="summary"><div>Rotation DMG <b>'+fmt(sum())+'</b></div><div>DPS <b class="accent">'+fmt(sum()/duration)+'</b></div></div>'
+let p=0,parts=attacks.map((a,i)=>rows.filter(r=>r[0]===i).reduce((s,r)=>s+avg(r)*r[1],0)*100/(sum()||1)),gradient=parts.map((v,i)=>palette[i]+' '+p+'% '+(p+=v)+'%').join()
+$('chart').innerHTML='<h3><span class="grip">⠿</span>'+icon('chart')+'Damage split</h3><div class="flex" style="padding:0 16px 20px;gap:6%"><div class="ring" style="background:'+(sum()?'conic-gradient('+gradient+')':'#333')+'"><b>'+fmt(sum()/duration)+'<small>DPS</small></b></div><div style="flex:1;line-height:2.2" class="mini">'+parts.map((v,i)=>line(dot(i)+attacks[i],v.toFixed(1)+'%')).join('')+'</div></div>'
+updateSheet()
+let r=rows[sel],i=r?0:-sel-1
+$('panel').innerHTML='<div class="hero flex" style="--c:'+colors[i]+'">'+pic(i)+'<div><b>'+names[i]+'</b><p style="margin:4px 0">Lv. 90 · C'+(i?0:config.con)+'</p></div></div>'+(r?'<label>ROTATION　 /　 ROW '+(sel+1)+'</label><h2>'+attacks[r[0]]+'</h2><p>Pyro DMG · Average hit</p><hr>Reaction'+options(['None','Vaporize'],r[2],'edit(sel,2,this.selectedIndex)')+'<br><br>Buff preset'+options(presetNames,r[3],'edit(sel,3,this.selectedIndex)')+'<hr><label>DAMAGE BREAKDOWN</label>'+line('Base hit',fmt(base[r[0]]))+line('Weapon factor','× '+[1,.92,.88][weapon])+line('Buff factor','× '+buff(r[3]).toFixed(3))+line('Build factor','× '+buildFactor(r).toFixed(3))+line('Reaction','× '+(1+r[2]))+line('Avg. DMG',fmt(avg(r)))+line('Hits','× '+r[1])+'<hr><div class="accent">'+line('Total DMG',fmt(avg(r)*r[1]))+'</div><button onclick="rows.splice(sel,0,[...rows[sel]]);sel++;render()">＋ Duplicate row</button>'+(rows.length>1?'<button class="muted" onclick="rows.splice(sel,1);sel=0;render()">− Remove row</button>':''):'<label>CHARACTER BUILD</label>Weapon<br>'+(i?weapons[i]:options([weapons[0],"Dragon’s Bane","Deathmatch"],weapon,'weapon=this.selectedIndex;render()'))+'<hr>'+line('Talents','10 / 10 / 10')+line('Level','90 / 90')+'<p>'+(i?'Support builds are fixed in this preview.':'Level 90 weapon · Sample effects.')+'</p>')
+if(i===0) statsPanel(r)
+}
+function add(formula){let e=document.createElement('div');e.className='block';e.innerHTML='<h3><span class="grip">⠿</span>'+(formula?'DPS formula':'Note')+'<button class="push" onclick="this.parentNode.parentNode.remove()">×</button></h3>'+(formula?'<p style="padding:0 18px">Rotation.TotalDamage / Rotation.Duration　 =　 <output class="accent"></output></p>':'<textarea placeholder="Write an assumption…"></textarea>');$('blocks').append(e);menu.close();render();e.scrollIntoView()}
+let drag
+document.addEventListener('pointerdown',e=>{if(e.target.matches('.grip')){drag=e.target.closest('.block');drag.draggable=true}})
+document.ondragover=e=>e.preventDefault()
+document.ondrop=e=>{e.preventDefault();let target=e.target.closest('.block');if(drag&&target&&target!==drag){let marker=document.createComment('');drag.replaceWith(marker);target.replaceWith(drag);marker.replaceWith(target)}}
+document.ondragend=()=>{if(drag)drag.draggable=false;drag=null}
+</script>
+<style>
+section{position:sticky;top:0;height:100vh;overflow:auto}nav{position:sticky;top:0}.tools{padding:0 16px 14px;flex-wrap:wrap}.tools select,.expr{background:#13141c;border:1px solid #404152}.rank td{padding:11px 16px}.rank td:first-child{width:37%}.rank th{padding:10px 16px}.track{background:#363743;border-radius:4px;height:7px;overflow:hidden}.track div{height:100%;background:#9586cd}.equip .track div{background:#76d7c6}.equip td:first-child{color:#86e3d3}.expr{width:100%;font:15px Consolas,monospace;padding:13px;color:#cfbfff}.expr:focus{outline:1px solid var(--accent)}.formula footer{padding:13px 18px;background:#252532}.formula footer b{font-size:21px}.tools button{background:#30303e;color:#ccc1fa;font-size:12px}.tools button:hover{background:#494261}.tools input{width:100%}.formula h3 input{font-weight:600;width:55%}.formula h3 input:focus{background:#111218}#comparison h3 small{color:#83dccc}article{padding-bottom:80px}
+</style>
+<script>
+const gear=['Staff of Homa R1','Dragon’s Bane R5','Deathmatch R5'],factors=[1,.92,.88],keys=['Homa.DPS','Bane.DPS','Deathmatch.DPS']
+let ref=0,metric=0
+let compare=document.createElement('div')
+compare.id='comparison';compare.className='block';$('blocks').append(compare)
+function score(w,a){return rows.reduce((s,r)=>s+avg(r,w,a)*r[1],0)}
+function damage(w){return results?.[w].value??score(w,rolls)}
+function values(){return {'Build.EM':stats()[3],'Build.ER':100+stats()[4],'Rotation.Damage':sum(),'Rotation.Seconds':duration,'Rotation.DPS':sum()/duration,...Object.fromEntries(keys.map((k,i)=>[k,damage(i)/duration])),'Reference.DPS':damage(ref)/duration}}
+function updateSheet(){
+results=null;if(autoMode&&!config.custom)results=optimize();
+let d=factors.map((_,i)=>damage(i)/(metric?1:duration))
+compare.innerHTML='<h3><span class="grip">⠿</span>'+icon('chart')+'Weapon comparison <small class="push">Hu Tao · '+gear[weapon]+'</small></h3><div class="flex tools"><small>Compare</small>'+options(['DPS','Rotation damage'],metric,'metric=this.selectedIndex;updateSheet()')+'<small class="push">Reference</small>'+options(gear,ref,'ref=this.selectedIndex;updateSheet()')+'</div><table class="rank"><thead><tr><th>Weapon</th><th>Relative performance</th><th>'+(metric?'Damage':'DPS')+'</th><th>vs. reference</th></tr></thead><tbody>'+gear.map((name,i)=>{
+let delta=d[ref]?100*(d[i]/d[ref]-1):null
+return '<tr class="'+(weapon===i?'equip':'')+'" onclick="weapon='+i+';sel=-1;render()"><td><b>'+name+'</b>'+(weapon===i?'　✓':'')+'</td><td><div class="track"><div style="width:'+100*d[i]/Math.max(1,...d)+'%"></div></div></td><td>'+fmt(d[i])+'</td><td>'+(ref===i?'Reference':delta===null?'—':(delta>0?'+':'')+delta.toFixed(1)+'%')+'</td></tr>'}).join('')+'</tbody></table><div style="padding:12px 16px"><small>Click a row to equip a weapon. All three use the same rotation and sample build.</small></div>'
+drawOptimizer();document.querySelectorAll('.formula').forEach(calc)
+}
+function evaluate(src,v){
+let t=src.match(/[A-Za-z]+(?:\.[A-Za-z]+)*|(?:\d+\.?\d*|\.\d+)|\S/g)||[],i=0
+function atom(){
+let x=t[i++]
+if(x==='-')return -atom()
+if(x==='('){let n=expr();if(t[i++]!==')')throw Error('Missing closing parenthesis');return n}
+if(Object.hasOwn(v,x))return v[x]
+if(!isNaN(Number(x)))return Number(x)
+throw Error(x?'Unknown value '+x:'Enter a number or sheet value')
+}
+function term(){let n=atom();while(['*','/'].includes(t[i])){let op=t[i++],m=atom();if(op==='/'&&!m)throw Error('Cannot divide by zero');n=op==='*'?n*m:n/m}return n}
+function expr(){let n=term();while(['+','-'].includes(t[i]))n+= (t[i++]==='+'?1:-1)*term();return n}
+let n=expr();if(i<t.length)throw Error('Unexpected '+t[i]);if(!Number.isFinite(n))throw Error('Result out of range');return n
+}
+function calc(e){
+let out=e.querySelector('output'),src=e.querySelector('.expr').value,v=values()
+try{let n=evaluate(src,v);out.textContent=n.toLocaleString('en-US',{maximumFractionDigits:2})+['%','',' DPS'][e.querySelector('select').selectedIndex];out.style.color='#81dfcd'}catch(err){out.textContent=err.message;out.style.color='#ffafb3'}
+e.querySelector('.refs').textContent=Object.keys(v).filter(k=>src.includes(k)).map(k=>k+' = '+v[k].toLocaleString('en-US',{maximumFractionDigits:2})).join('     ·     ')
+}
+function formula(example=false){
+let e=document.createElement('div');e.className='block formula';$('blocks').append(e)
+e.innerHTML='<h3><span class="grip">⠿</span><span class="accent">ƒx</span><input aria-label="Formula title" value="'+(example?'Homa gain over Dragon’s Bane':'Custom formula')+'"><button class="push" title="Remove formula" onclick="this.closest(\'.formula\').remove()">×</button></h3><div class="tools"><input class="expr" aria-label="Expression" maxlength="500" spellcheck="false"></div><div class="flex tools"><small>Insert</small>'+Object.keys(values()).map(k=>'<button>'+k+'</button>').join('')+'</div><div class="tools"><small class="refs"></small></div><footer class="flex"><small>Result</small><b><output></output></b><small class="push">Display</small>'+options(['Percent (%)','Number','DPS'],example?0:2,'calc(this.closest(\'.formula\'))')+'</footer>'
+let input=e.querySelector('.expr');input.value=example?'(Homa.DPS / Bane.DPS - 1) * 100':'Rotation.Damage / Rotation.Seconds'
+input.oninput=()=>calc(e)
+e.querySelectorAll('.tools button').forEach(b=>b.onclick=()=>{input.setRangeText(b.textContent,input.selectionStart,input.selectionEnd,'end');input.focus();calc(e)})
+calc(e);menu.close();if(!example){e.scrollIntoView({block:'center'});input.select()}
+}
+function showCompare(){menu.close();compare.scrollIntoView({block:'start'})}
+$('nav').querySelector('hr').insertAdjacentHTML('beforebegin','<button onclick="showCompare()">'+icon('chart')+'Weapons</button><button onclick="document.querySelector(\'.formula\')?.scrollIntoView({block:\'center\'})||null;if(!document.querySelector(\'.formula\'))formula()">ƒx　Formulas</button>')
+menu.lastElementChild.outerHTML='<button onclick="showCompare()">↗　Go to weapon comparison</button><button onclick="formula()">＋　Custom formula</button>'
+
+</script>
+
+
+
+<style>
+#build{margin-top:14px}.tabs{padding:9px 14px;gap:6px}.tabs button{padding:9px 13px;color:#b9bbca}.tabs .chosen{color:#d5c7ff;background:#393151}.editor{padding:16px 21px 20px;border-top:1px solid var(--line)}.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin:14px 0}.fields select,.fields input,.preset{display:block;width:100%;margin-top:6px;background:#14151d;border:1px solid #393a48;color:#eee;font-size:14px;padding:9px}.editor label{margin:8px 0}.editor hr{margin:16px 0}.editor .summary{border-radius:8px}.roll{display:grid;grid-template-columns:24% 12% 1fr 135px 16%;align-items:center;padding:5px 0;border-bottom:1px solid #30313b;min-height:37px}.roll>*:last-child{text-align:right}.roll button{background:#323342;width:25px;height:24px}.roll button:disabled{opacity:.35;cursor:default}.roll .track{margin-right:20px}.roll .track div{background:#ac97f0}.roll strong{min-width:18px;text-align:center}.good{color:#80dfcf}.warn{color:#ffcb86}.toggle{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}.toggle input{appearance:none;width:34px;height:20px;background:#49495a;border-radius:20px;padding:3px;margin:0;cursor:pointer}.toggle input:before{content:'';display:block;width:14px;height:14px;background:white;border-radius:50%}.toggle input:checked{background:#9476eb}.toggle input:checked:before{margin-left:14px}.toggle small{margin-left:auto}.editor a{color:var(--accent)}.editor p{line-height:1.55}.editor .primary{font-size:13px}.preset{width:160px;margin:0}#build:empty{display:none}
+</style>
+<script>
+const config={con:1,set:0,sands:0,goblet:0,circlet:0,er:110,custom:0}
+const initial=[8,7,2,3,0,0,0,0,0,0],rolls=initial.slice(),labels=['CRIT Rate','CRIT DMG','HP%','Elemental Mastery','Energy Recharge','ATK%','Flat ATK','Flat HP','DEF%','Flat DEF'],scalar=[3.31,6.62,4.96,19.82,5.51,4.96,16.54,253.94,6.2,19.68]
+const presetNames=['Off','Full','Opening'],presets=[[0,0,0,0],[1,1,1,1],[1,1,0,0]],effects=['Hu Tao · HP below 50%','Hydro Resonance','Furina · Burst','Yelan · A4'],weights=[.08,.04,.10,.06]
+let tab=-1,activePreset=1
+const build=document.createElement('div')
+build.id='build';build.className='block';$('team').after(build)
+const tabs=['Character build','Substat rolls','Buff presets']
+$('nav').querySelectorAll('button')[1].insertAdjacentHTML('afterend',tabs.map((x,i)=>'<button onclick="openBuild('+i+')">'+icon(['sliders','chart','note'][i])+x+'</button>').join(''))
+function openBuild(n){tab=n;sel=-1;render();if(n>=0)$('team').scrollIntoView({block:'start'})}
+function buff(i){return presets[i].reduce((v,on,j)=>v+on*weights[j],.72)}
+function used(){return rolls.reduce((a,b)=>a+b,0)}
+function cap(i){return config.custom?20:10-2*[7,6,[2,3,4][config.sands],[-1,2][config.goblet],config.circlet].filter(x=>x===i).length}
+function stats(allocation=rolls){let a=allocation.map((n,i)=>(n+(config.custom?0:2))*scalar[i]);a[[2,3,4][config.sands]]+=[46.6,187,51.8][config.sands];a[config.circlet]+=[31.1,62.2][config.circlet];if(config.goblet)a[2]+=46.6;return a}
+function buildFactor(r,w=weapon,allocation=rolls){let [cr,cd,hp,em,er,atk,flat,h]=stats(allocation);if(w===0)cd+=66;if(w===1)em+=220;if(w===2)cr+=37;return (1+Math.min(1,(5+cr)/100)*(88.4+cd)/100)/2.28*(1+hp/180+h/50000+atk/400+flat/5000)/1.41*(r[2]?1+em/1200:1)*(config.goblet?.8:1)*(config.set?(r[0]===1?1.04:.91):1)}
+function statsPanel(r){
+let a=stats()
+if(r){$('panel').insertAdjacentHTML('beforeend','<button class="accent" onclick="activePreset=rows[sel][3];openBuild(2)">Edit buff preset ↗</button>');return}
+$('panel').insertAdjacentHTML('beforeend','<button class="accent" onclick="openBuild(0)">Edit build ↗</button><hr><label>ARTIFACT CONTRIBUTIONS</label>'+labels.slice(0,5).map((x,i)=>line(x,a[i].toFixed(2)+(i===3?'':'%'))).join('')+'<hr>'+line('ER with base',(100+a[4]).toFixed(2)+'%')+line('Target',config.er+'%')+'<p class="'+(100+a[4]>=config.er?'good':'warn')+'">'+(100+a[4]>=config.er?'Target met':'Below ER target')+'</p><hr>'+line('Rotation DPS',fmt(sum()/duration))+'<p>Illustrative damage. Constellation and ER are recorded assumptions.</p>')
+}
+function change(k,v){config[k]=v;rolls.forEach((x,i)=>rolls[i]=Math.min(x,cap(i)));render()}
+function mode(n){if(n!==config.custom){rolls.forEach((v,i)=>rolls[i]=n?v+2:Math.max(0,v-2));config.custom=n;if(!n)for(let i=9;i>=0&&used()>20;i--)rolls[i]-=Math.min(rolls[i],used()-20);change('custom',n)}}
+function field(name,k,list){return '<small>'+name+options(list,config[k],'change(\''+k+'\',this.selectedIndex)')+'</small>'}
+function paintBuild(){
+build.innerHTML=''
+if(tab<0)return
+let body=''
+if(tab===0)body='<label>HU TAO　 /　 LEVEL 90　 ·　 TALENTS 10 / 10 / 10</label><div class="fields">'+field('Constellation','con',['C0','C1','C2','C3','C4','C5','C6'])+'<small>Weapon · Lv. 90'+options(gear,weapon,'weapon=this.selectedIndex;render()')+'</small><small>ER target (%)<input type="number" min="100" value="'+config.er+'" onchange="change(\'er\',Math.max(100,+this.value))"></small></div><hr><label>ARTIFACTS　 /　 FIVE 5-STAR PIECES AT +20</label><div class="fields">'+field('4-piece set','set',['Crimson Witch','Shimenawa'])+'<small>Flower<input readonly value="HP"></small><small>Plume<input readonly value="ATK"></small>'+field('Sands','sands',['HP%','Elemental Mastery','Energy Recharge'])+field('Goblet','goblet',['Pyro DMG','HP%'])+field('Circlet','circlet',['CRIT Rate','CRIT DMG'])+'</div><p>Changing main stats removes any rolls above the new cap. Reassign them under Substat rolls.</p><div class="summary"><span>'+(config.custom?'Custom allocation':'KQMS roll budget')+' · '+used()+' / '+(config.custom?40:20)+' allocated</span><button class="primary" onclick="openBuild(1)">Distribute rolls →</button></div>'
+if(tab===1){
+let limit=config.custom?40:20
+body='<div class="flex">'+options(['KQMS · 5-star','Custom · 40 rolls'],config.custom,'mode(this.selectedIndex)')+'<button class="muted" onclick="rolls.fill(0);render()">Clear allocation</button><b class="push '+(used()===limit?'good':'warn')+'">'+used()+' / '+limit+' allocated</b></div><p>'+(config.custom?'All 40 rolls are editable. Switching back restores fixed rolls and applies caps.':'<a target="_blank" href="https://compendium.keqingmains.com/">KQMS</a> fixes two rolls per stat. Allocate up to two more per eligible piece. Remove a roll to free up budget.')+'</p><div class="roll muted"><span>Substat</span><span>Fixed</span><span>Allocation</span><span>Rolls / cap</span><span>Total bonus</span></div>'+labels.map((x,i)=>'<div class="roll"><span>'+x+'</span><small>'+(config.custom?0:2)+'</small><div class="track"><div style="width:'+100*rolls[i]/cap(i)+'%"></div></div><div class="flex"><button '+(!rolls[i]?'disabled':'')+' onclick="rolls['+i+']--;render()">−</button><strong>'+rolls[i]+'<small> / '+cap(i)+'</small></strong><button '+(rolls[i]>=cap(i)||used()>=limit?'disabled':'')+' onclick="rolls['+i+']++;render()">+</button></div><b>'+((rolls[i]+(config.custom?0:2))*scalar[i]).toFixed(2)+([3,6,7,9].includes(i)?'':'%')+'</b></div>').join('')+'<p>Average rolls · Main stats excluded · Manual allocation, no optimization</p>'
+}
+if(tab===2){
+let a=presets[activePreset]
+body='<div class="flex">'+options(presetNames,activePreset,'activePreset=this.selectedIndex;render()')+'<button class="accent" onclick="copyPreset()">＋ Duplicate preset</button><small class="push">Used by '+rows.filter(r=>r[3]===activePreset).length+' rows</small></div><p>Changes apply to every linked attack. Duplicate a preset to try a different buff window.</p>'+effects.map((x,i)=>'<div class="toggle" onclick="if(activePreset){presets[activePreset]['+i+']^=1;render()}"><input type="checkbox" '+(a[i]?'checked':'')+(activePreset?'':' disabled')+' aria-label="'+x+'">'+x+'<small>'+(a[i]?'Active':'Inactive')+'</small></div>').join('')+'<hr><label>ASSIGN TO ATTACKS</label>'+rows.map((r,i)=>'<div class="flex" style="margin-top:8px">'+dot(r[0])+attacks[r[0]]+'<span class="push">'+options(presetNames,r[3],'rows['+i+'][3]=this.selectedIndex;render()')+'</span></div>').join('')+'<p>Off is fixed. Other presets use sample effects for this preview.</p>'
+}
+build.innerHTML='<div class="tabs flex">'+tabs.map((x,i)=>'<button class="'+(tab===i?'chosen':'')+'" onclick="openBuild('+i+')">'+x+'</button>').join('')+'<button class="push" onclick="openBuild(-1)">Done ✓</button></div><div class="editor">'+body+'</div>'
+}
+function copyPreset(){presets.push([...presets[activePreset]]);activePreset=presetNames.push('Custom '+(presetNames.length-2))-1;render()}
+
+</script>
+<style>
+#comparison .tabs{border-top:1px solid var(--line);background:#191a22;flex-wrap:wrap}
+#comparison .tabs input{width:76px}#comparison .tabs button{padding:7px 10px}
+.opt{padding:14px 16px}.opt p{margin:6px 0;line-height:1.55}.opt details{margin-top:12px}.opt summary{cursor:pointer;color:#c5b7ff}
+.opt label{display:inline-flex;align-items:center;gap:4px;letter-spacing:0;font-size:13px;margin:12px 12px 0 0}.opt input{accent-color:#b9a6ff}
+#comparison .rank td,#comparison .rank th{padding:12px 10px;text-align:right}
+#comparison .rank :is(td,th):first-child{text-align:left;padding-left:16px;width:29%}
+#comparison .rank tr.selected td{background:#302b43}
+#comparison .rank .track{height:4px;margin-top:6px}
+.alloc{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+.alloc div{background:#15161e;padding:10px;border-radius:6px}
+.alloc b{display:block;font-size:19px;margin-top:5px}.alloc small{font-size:12px}
+#comparison .primary:disabled{opacity:.55;cursor:default}
+
+.scope{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.scope button{display:block;text-align:left;background:#242531;border:1px solid #393a48;padding:10px 12px;font-weight:600}
+.scope button.active{border-color:#b9a6ff;background:#352e49;color:#d4c6ff}
+.scope small{display:block;margin-top:4px;font-size:12px}
+.choices,.pieces{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:12px;margin:12px 0}
+.choices>div{display:flex;flex-direction:column}.choices label{margin:6px 0 0}
+.pieces>div{border-left:2px solid #484958;padding-left:9px}
+.pieces .changed{border-color:#78dccc}.pieces b{display:block;margin-top:4px;font-size:13px}
+.pieces small{font-size:12px}.opt .hint{font-size:12px;color:#a3a4b7}
+</style>
+<script>
+let autoMode=true,results=null,inspect=2,locks=[false,false,false,false,false],expanded=false
+const short=['CRIT Rate','CRIT DMG','HP%','EM','ER']
+let level=2,validCount=0
+const slots=['set','sands','goblet','circlet'],slotNames=['4-piece set','Sands','Goblet','Circlet']
+const choices=[['Crimson Witch','Shimenawa'],['HP%','EM','ER'],['Pyro DMG','HP%'],['CRIT Rate','CRIT DMG']]
+const allowed=choices.map(list=>list.map(()=>true))
+function candidates(i){
+ return level<(i===0?2:1)?[config[slots[i]]]:choices[i].map((_,j)=>j).filter(j=>allowed[i][j])
+}
+function scopeUI(){
+ const titles=['Substats only','Main stats + substats','Full build'],tips=['Keep set and main stats','Keep equipped set','Search sets and main stats']
+ return '<div class="scope">'+titles.map((name,i)=>'<button class="'+(level===i?'active':'')+'" onclick="level='+i+';updateSheet()">'+name+'<small>'+tips[i]+'</small></button>').join('')+'</div>'+
+ (level?'<div class="choices">'+slots.map((key,i)=>'<div><small>'+slotNames[i]+'</small>'+(i===0&&level===1?'<p>'+choices[i][config.set]+' · fixed</p>':choices[i].map((name,j)=>'<label><input type="checkbox" '+(allowed[i][j]?'checked':'')+(allowed[i][j]&&candidates(i).length===1?' disabled':'')+' onchange="allowed['+i+']['+j+']=this.checked;updateSheet()">'+name+'</label>').join(''))+'</div>').join('')+'</div>':'')+
+ '<p class="hint">KQMS · 20 fixed + 20 assigned rolls · '+slots.reduce((n,_,i)=>n*candidates(i).length,1)+' equipment combination'+(level?'s':'')+' · '+fmt(validCount)+' valid builds per weapon</p>'
+}
+let lastKey,lastResults,lockedCounts=[]
+function optimize(){
+ const key=JSON.stringify([config,rows,rolls,level,allowed,locks,lockedCounts,presets])
+ if(key===lastKey)return lastResults
+ validCount=0
+ const original={...config}, winners=gear.map(()=>({value:-1}))
+ const lists=slots.map((_,i)=>candidates(i))
+ try{
+ for(const set of lists[0])for(const sands of lists[1])for(const goblet of lists[2])for(const circlet of lists[3]){
+  const pieces={set,sands,goblet,circlet}
+  Object.assign(config,pieces)
+  const scores=searchRolls()
+  if(scores)scores.forEach((result,i)=>{
+   if(result.value>winners[i].value)winners[i]={...result,pieces,er:100+stats(result.a)[4]}
+  })
+ }
+ }finally{Object.assign(config,original)}
+ lastKey=key;lastResults=winners[0].value<0?null:winners;return lastResults
+}
+function searchRolls(){
+ const best=gear.map(()=>({value:-1})),a=rolls.slice()
+ const remaining=20-a.slice(5).reduce((x,y)=>x+y,0)
+ const need=Math.max(0,Math.ceil((config.er-100-(config.sands===2?51.8:0)-.000001)/5.51)-2)
+ function search(i,left){
+  if(i===5){
+   if(left!==0)return
+   validCount++
+   for(let w=0;w<gear.length;w++){
+    const value=score(w,a)
+    if(value>best[w].value)best[w]={value,a:a.slice()}
+   }
+   return
+  }
+  let low=i===4?Math.max(left,need):0,high=Math.min(cap(i),left)
+  if(locks[i]){low=Math.max(low,lockedCounts[i]);high=Math.min(high,lockedCounts[i])}
+  for(let n=low;n<=high;n++){a[i]=n;search(i+1,left-n)}
+ }
+ search(0,remaining)
+ return best[0].value<0?null:best
+}
+function applyBest(){
+ Object.assign(config,results[inspect].pieces);weapon=inspect;rolls.splice(0,10,...results[inspect].a);sel=-1;render()
+}
+function drawOptimizer(){
+ let table=compare.querySelector('table')
+ const toggle='<div class="tabs flex"><button class="'+(!autoMode?'chosen':'')+'" onclick="autoMode=false;updateSheet()">Same rolls</button><button class="'+(autoMode?'chosen':'')+'" onclick="autoMode=true;updateSheet()">✧ Optimize per weapon</button><small class="push">ER target</small><input type="number" min="100" step="1" value="'+config.er+'" onchange="config.er=Math.max(100,+this.value);render()">%</div>'
+ table.insertAdjacentHTML('beforebegin',toggle)
+ drawPresetBar(table);if(!autoMode)return
+ table.nextElementSibling.remove();table.remove()
+ if(config.custom){compare.insertAdjacentHTML('beforeend','<div class="opt warn">Optimization requires KQMS rolls. Switch from Custom in Substat rolls. Formulas use the current build.<button class="accent" onclick="openBuild(1)">Open substat rolls ↗</button></div>');return}
+ let html='<div class="opt">'+scopeUI()+'<details '+(expanded?'open':'')+' ontoggle="if(this.isConnected)expanded=this.open"><summary>Lock current rolls · '+locks.filter(Boolean).length+' locked</summary>'+short.map((x,i)=>'<label><input type="checkbox" '+(locks[i]?'checked':'')+' onchange="expanded=true;locks['+i+']=this.checked;lockedCounts['+i+']=rolls['+i+'];updateSheet()">'+x+' ('+(locks[i]?lockedCounts[i]:rolls[i])+')</label>').join('')+'<p>Locks preserve the exact assigned count. ATK, DEF and flat stats always keep their current rolls.</p></details></div>'
+ if(!results){compare.insertAdjacentHTML('beforeend',html+'<div class="opt warn">No valid distribution. Lower the ER target, release locks or change the sands. Formulas use the current build.</div>');return}
+ let unit=metric?1:duration,peak=Math.max(1,...results.map(x=>x.value))
+ function delta(v,b){if(!b)return '—';return (v>b?'+':'')+(100*(v/b-1)).toFixed(1)+'%'}
+ html+='<table class="rank"><thead><tr><th>Weapon</th><th>Current build</th><th class="accent">Best '+(metric?'DMG':'DPS')+'</th><th>Gain</th><th>vs. reference</th></tr></thead><tbody>'
+ for(let i of [0,1,2].sort((a,b)=>damage(b)-damage(a))){
+ let v=damage(i),old=score(i,rolls)
+ html+='<tr class="'+(inspect===i?'selected':'')+'" onclick="inspect='+i+';updateSheet()"><td><b>'+gear[i]+'</b>'+(i===weapon?' <span class="good">✓</span>':'')+'<div class="track"><div style="width:'+100*v/peak+'%"></div></div></td><td>'+fmt(old/unit)+'</td><td><b>'+fmt(v/unit)+'</b></td><td class="'+(v>=old?'good':'warn')+'">'+delta(v,old)+'</td><td>'+(i===ref?'Reference':delta(v,damage(ref)))+'</td></tr>'
+ }
+ let {a,pieces,er}=results[inspect],same=slots.every(k=>pieces[k]===config[k])&&weapon===inspect&&a.every((x,i)=>x===rolls[i])
+ html+='</tbody></table><div class="opt"><div class="flex"><b>'+gear[inspect]+'</b><small>Recommended build</small><span class="push good">'+er.toFixed(2)+'% ER</span></div><div class="pieces">'+slots.map((k,i)=>'<div class="'+(pieces[k]!==config[k]?'changed':'')+'"><small>'+slotNames[i]+'</small><b>'+(pieces[k]!==config[k]?'<span class="good">'+choices[i][pieces[k]]+'</span>':choices[i][pieces[k]])+'</b><small>'+(pieces[k]!==config[k]?'From '+choices[i][config[k]]:'Unchanged')+'</small></div>').join('')+'</div><div class="alloc">'+short.map((x,i)=>'<div><small>'+x+'</small><b><small>'+rolls[i]+' → </small><span class="'+(a[i]!==rolls[i]?'accent':'')+'">'+a[i]+'</span></b></div>').join('')+'</div><div class="flex"><small>Select a row to inspect. ✓ marks the equipped weapon.</small><button class="primary push" '+(same?'disabled':'')+' onclick="applyBest()">'+(same?'Applied':'Equip & apply build')+'</button></div><p>Weapon formulas use optimized results. Rotation DPS uses the equipped build. Sample damage model only.</p></div>'
+ compare.insertAdjacentHTML('beforeend',html)
+}
+
+</script>
+
+<style>
+#savedBar{padding:9px 16px;background:#23242f;border-block:1px solid var(--line);flex-wrap:wrap}
+#savedBar button,#library button{background:#363345;color:#deceff}
+#savedBar button:hover,#library button:hover{background:#494261}
+#savedBar b{max-width:290px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#library{width:min(535px,95vw);padding:24px;max-height:88vh;overflow:auto}
+#library h2{margin:0}#library button{width:auto;padding:8px 13px;white-space:nowrap}#library .savedItem .flex{margin-top:16px}#library .savedItem .push{background:transparent;color:#d9afbb}#library .savedItem .push:hover{background:#44323d}#library .flex small{overflow-wrap:anywhere}#library .flex button{flex-shrink:0}#library p{line-height:1.55}
+#library input{background:#111218;width:100%;border:1px solid #494958;padding:11px}
+#library .primary{background:var(--accent);color:#16111f}
+.savedItem{padding:14px 0;border-top:1px solid #393944;overflow-wrap:anywhere}
+.savedItem p{margin:6px 0 10px}.savedItem b{font-size:15px}
+#library .error{color:#ffcb86}
+#sheetList button{overflow-wrap:anywhere;text-align:left}
+</style>
+<dialog id="library"></dialog>
+<script>
+const library=$('library'),storageKey='genshinTC.optimization.v1',savedSheets=[],heading=document.querySelector('h1')
+let sheetIndex=0,applied=null,libraryItems=[],persistent=true
+try{libraryItems=JSON.parse(localStorage.getItem(storageKey)||'[]')}catch{persistent=false}
+const originalBlocks=$('blocks').innerHTML
+const sheetTitles=['Hu Tao Vape','Hu Tao Burst']
+const sheetList=document.createElement('div')
+sheetList.id='sheetList';$('nav').querySelector('button').replaceWith(sheetList)
+function paintSheets(){
+ sheetList.innerHTML=sheetTitles.map((_,i)=>'<button class="'+(i===sheetIndex?'active':'')+'" onclick="switchSheet('+i+')">'+icon('sheet')+'<span></span></button>').join('')+'<button onclick="openLibrary()">'+icon('sliders')+'Presets</button>'
+ sheetTitles.forEach((v,i)=>sheetList.querySelectorAll('span')[i].textContent=v)
+ $('crumb').textContent=sheetTitles[sheetIndex]
+}
+heading.oninput=()=>{sheetTitles[sheetIndex]=heading.textContent.trim()||'Untitled';paintSheets()}
+function snapshot(){return structuredClone({config,rolls,rows,duration,weapon,sel,tab,activePreset,presetNames,presets,level,allowed,locks,lockedCounts,expanded,autoMode,inspect,ref,metric,applied})}
+const defaults=snapshot()
+function switchSheet(n){
+ if(n===sheetIndex)return showCompare()
+ savedSheets[sheetIndex]={state:snapshot(),nodes:[...$('blocks').children],compare}
+ sheetIndex=n
+ const saved=savedSheets[n],s=saved?.state||structuredClone(defaults)
+ if(!saved){s.rows=[[0,2,0,2],[3,1,1,1]];s.duration=12;s.weapon=1;s.config.er=140;s.level=0;s.sel=1}
+ Object.assign(config,s.config)
+ for(const [a,b] of [[rolls,s.rolls],[allowed,s.allowed],[presets,s.presets],[presetNames,s.presetNames]])a.splice(0,a.length,...b)
+ ;({rows,duration,weapon,sel,tab,activePreset,level,locks,lockedCounts,expanded,autoMode,inspect,ref,metric,applied}=s)
+ if(saved){$('blocks').replaceChildren(...saved.nodes);compare=saved.compare}
+ else{
+ $('blocks').innerHTML=originalBlocks;compare=$('comparison')
+ $('notes').querySelector('textarea').value='Burst-focused sample rotation. Compare the same weapon restrictions with fewer normal attacks.'
+ formula(true)
+ }
+ heading.textContent=sheetTitles[n];paintSheets();render();showCompare()
+}
+function settings(){return {level,er:config.er,allowed:structuredClone(allowed),counts:locks.map((x,i)=>x?lockedCounts[i]:null)}}
+function drawPresetBar(table){
+ const bar=document.createElement('div');bar.id='savedBar';bar.className='flex'
+ bar.innerHTML='<small>Preset</small><b></b><button class="push" onclick="openLibrary()">Browse ('+libraryItems.length+')</button><button onclick="openLibrary(true)">＋ Save as preset</button>'
+ bar.querySelector('b').textContent=applied?applied.name+(JSON.stringify(settings())===JSON.stringify(applied.rules)?'':' · Modified'):'Custom settings'
+ if(!autoMode)bar.lastChild.disabled=true
+ table.before(bar)
+}
+function describeRules(r){
+ let parts=[['Substats only','Main stats + substats','Full build'][r.level],r.er+'% ER']
+ if(r.level===2)parts.push(r.allowed[0].map((on,j)=>on?choices[0][j]:null).filter(Boolean).join(' / '))
+ if(r.level)parts.push(...r.allowed.slice(1).map((a,i)=>slotNames[i+1]+' '+choices[i+1].filter((_,j)=>a[j]).join('/')))
+ r.counts.forEach((x,i)=>{if(x!==null)parts.push(short[i]+' locked at '+x)})
+ return parts.join(' · ')
+}
+function persistLibrary(){
+ try{localStorage.setItem(storageKey,JSON.stringify(libraryItems));persistent=true}catch{persistent=false}
+}
+function openLibrary(save=false){
+ library.innerHTML='<div class="flex"><h2>'+(save?'Save optimization preset':'Optimization presets')+'</h2><button class="push" onclick="library.close()">Close</button></div><p id="context"></p><div id="entries"></div><p class="error" id="notice"></p>'
+ $('context').textContent=(save?'Save rules from ':'Apply a copy to ')+sheetTitles[sheetIndex]+'. Equipment, rotations and buffs stay on their own sheet.'
+ if(!persistent)$('notice').textContent='Browser storage unavailable. Presets last for this session only.'
+ if(save){
+ $('entries').innerHTML='<form><input maxlength="55" placeholder="Preset name" required aria-label="Preset name"><p></p><button class="primary">Save preset</button></form>'
+ $('entries').querySelector('p').textContent=describeRules(settings())
+ $('entries').querySelector('form').onsubmit=e=>{
+ e.preventDefault()
+ let name=e.target.querySelector('input').value.trim()
+ if(!name||libraryItems.some(x=>x.name.toLowerCase()===name.toLowerCase())){$('notice').textContent='Choose a unique, nonempty name.';return}
+ applied={name,rules:settings(),source:sheetTitles[sheetIndex]};libraryItems.unshift(applied);persistLibrary();updateSheet();openLibrary()
+ }
+ }else{
+ if(!libraryItems.length)$('entries').innerHTML='<p>No saved presets yet.</p>'
+ libraryItems.forEach((item,index)=>{
+ const el=document.createElement('div');el.className='savedItem'
+ el.innerHTML='<b></b><p></p><div class="flex"><small></small><button class="push">Delete</button><button class="primary">Apply copy</button></div>'
+ el.querySelector('b').textContent=item.name;el.querySelector('p').textContent=describeRules(item.rules);el.querySelector('small').textContent='From '+item.source
+ el.querySelector('button').onclick=e=>{if(e.target.textContent==='Delete'){e.target.textContent='Confirm delete';return}libraryItems.splice(index,1);persistLibrary();updateSheet();openLibrary()}
+ el.querySelector('.primary').onclick=()=>{
+ if(config.custom){$('notice').textContent='Switch to KQMS in Substat rolls before applying this preset.';return}
+ applied=structuredClone(item);let r=item.rules
+ level=r.level;config.er=r.er;allowed.splice(0,4,...structuredClone(r.allowed));lockedCounts=r.counts.slice();locks=r.counts.map(x=>x!==null);autoMode=true
+ library.close();render();showCompare()
+ }
+ $('entries').append(el)
+ })
+ $('entries').insertAdjacentHTML('beforeend','<button onclick="openLibrary(true)">＋ Save current optimizer settings</button>')
+ }
+ if(!library.open)library.showModal()
+ if(save)library.querySelector('input').focus()
+}
+paintSheets();formula(true);render()
+</script>

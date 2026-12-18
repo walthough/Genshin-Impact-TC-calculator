@@ -1,0 +1,158 @@
+import { equipmentEffects, huTaoSets } from "../engine/sets";
+import { calculateArtifacts, type ArtifactBuild } from "../engine/artifacts";
+import type { Buff } from "../engine/buffs";
+import c from "./generated/hutao.json";
+import { huTaoFirstHit } from "../engine/hutao";
+import { polearms, weaponEffect } from "../engine/weaponRules";
+import type { Conditions } from "../engine/setEffects";
+export { c };
+const defaultPolearm = polearms.findIndex((x) => x.slug === "whitetassel");
+export const defaults = {
+  character: c.levels.length - 1,
+  weapon: polearms[defaultPolearm].levels.length - 1,
+  rank: 5,
+  polearm: defaultPolearm,
+  talent: 10,
+  skill: 0,
+  skillAge: 0,
+  aura: 0,
+  overloadedBonus: 0,
+  aggravateBonus: 0,
+  spreadBonus: 0,
+  vaporizeBonus: 0,
+  meltBonus: 0,
+  hpPercent: 100,
+  hydro: 0,
+  yelan: 0,
+  yelanAge: 0,
+  flatHp: 0,
+  hpPct: 0,
+  flatAtk: 0,
+  atkPct: 0,
+  flatDef: 0,
+  defPct: 0,
+  em: 0,
+  er: 0,
+  critRate: 0,
+  critDamage: 0,
+  baseIncrease: 0,
+  flatBonus: 0,
+  extraBonus: 0,
+  damageReduction: 0,
+  elevation: 0,
+  defReduction: 0,
+  defIgnore: 0,
+  resReduction: 0,
+  enemy: 100,
+  res: 10,
+};
+export function evaluate(
+  s: typeof defaults & {
+    weaponInput?: Conditions;
+    buffs?: readonly Buff[];
+    artifacts?: ArtifactBuild;
+    erTarget?: number;
+  },
+) {
+  if (!Number.isInteger(s.skill) || s.skill < 0 || s.skill > c.skill.length)
+    throw new RangeError("Invalid skill level");
+  const aura = (["None", "Hydro", "Cryo", "Electro"] as const)[s.aura];
+  if (!aura) throw new RangeError("Invalid aura");
+  const artifacts = s.artifacts ? calculateArtifacts(s.artifacts) : undefined;
+
+  const item = polearms[s.polearm];
+  if (!item?.levels[s.weapon]) throw RangeError("Invalid weapon");
+  const passive = weaponEffect(
+    item.slug,
+    s.rank,
+    s.weapon,
+    {
+      kind: "normal",
+      element: s.skill && s.skillAge < 9 ? "Pyro" : "Physical",
+      baseAtk: c.levels[s.character].base_atk + item.levels[s.weapon].base_atk,
+      hp: s.hpPercent / 100,
+      aura,
+      skillAge: s.skill ? s.skillAge : undefined,
+    },
+    s.weaponInput,
+  );
+  function calculate(proc: boolean) {
+    const effects = s.artifacts
+      ? equipmentEffects(s.artifacts, {
+          kind: proc ? "proc" : "normal",
+          element: !proc && s.skill && s.skillAge < 9 ? "Pyro" : "Physical",
+          weapon: "polearm",
+          ownerElement: "Pyro",
+          hp: s.hpPercent / 100,
+          aura,
+          skillAge: s.skill ? s.skillAge : undefined,
+        })
+      : [];
+    const hit = huTaoFirstHit({
+      proc,
+      aura,
+      overloadedBonus: s.overloadedBonus / 100,
+      vaporizeBonus: s.vaporizeBonus / 100,
+      meltBonus: s.meltBonus / 100,
+      hp: s.hpPercent / 100,
+      skillAge: s.skillAge,
+      hydro: !!s.hydro,
+      yelanAge: s.yelan ? s.yelanAge : undefined,
+      buffs: [...huTaoSets(effects), ...(s.buffs ?? [])],
+      gobletBonuses: artifacts?.main,
+      modifiers: {
+        baseMultiplier: proc ? 1 : 1 + s.baseIncrease / 100,
+        flatBonus: proc ? 0 : s.flatBonus,
+        extraBonus: s.extraBonus / 100,
+        damageReduction: s.damageReduction / 100,
+        elevation: s.elevation / 100,
+        defReduction: s.defReduction / 100,
+        defIgnore: s.defIgnore / 100,
+        resReduction: s.resReduction / 100,
+      },
+      skillRate: s.skill === 0 ? 0 : c.skill[s.skill - 1],
+      bonuses: [
+        { source: item.name, ...passive.stats },
+        ...(artifacts ? [{ source: "Artifacts", ...artifacts.total }] : []),
+        {
+          source: "Manual",
+          hp: s.flatHp,
+          hpPct: s.hpPct / 100,
+          atk: s.flatAtk,
+          atkPct: s.atkPct / 100,
+          def: s.flatDef,
+          defPct: s.defPct / 100,
+          em: s.em,
+          er: s.er / 100,
+          critRate: s.critRate / 100,
+          critDamage: s.critDamage / 100,
+        },
+      ],
+      character: c.levels[s.character],
+      weapon: passive.level,
+      weaponConversion: passive.conversion,
+      baseRate: c.base_crit_rate,
+      baseDamage: c.base_crit_damage,
+      talent: proc ? passive.proc : c.talent[s.talent - 1],
+      normalBonus: proc ? passive.physical : passive.bonus,
+      enemyLevel: s.enemy,
+      resistance: s.res / 100,
+    });
+    return {
+      ...hit,
+      passive,
+      effects,
+      artifacts,
+      erMet: hit.stats.total.er * 100 + 1e-9 >= (s.erTarget ?? 100),
+    };
+  }
+  const hit = calculate(false);
+  const proc = passive.proc ? calculate(true) : undefined;
+  const procAverage = (proc?.average ?? 0) * passive.chance;
+  return {
+    ...hit,
+    proc,
+    procAverage,
+    combinedAverage: hit.average + procAverage + (hit.packet?.average ?? 0),
+  };
+}

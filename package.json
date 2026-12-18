@@ -1,0 +1,27 @@
+{
+  "name": "genshin-tc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/export.mjs",
+    "dev": "npm run data && vite",
+    "build": "npm run data && tsc --noEmit && vite build",
+    "test": "npm run data && vitest run",
+    "check": "npm test && npm run build"
+  },
+  "dependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9.2",
+    "vite": "^7.3.0",
+    "vitest": "^4.0.0",
+    "@tailwindcss/vite": "^4.1.0",
+    "tailwindcss": "^4.1.0",
+    "prettier": "^3.6.0"
+  }
+}
