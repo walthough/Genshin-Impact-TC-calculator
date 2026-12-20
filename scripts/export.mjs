@@ -1,3 +1,4 @@
+import { exportKits } from "./kits.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -13,31 +14,7 @@ const character = one(
 );
 assert.equal(character.ascension_stat, "FIGHT_PROP_CRITICAL_HURT");
 
-const hit = one(
-  "select label, template from talent_attribute where kit_slug='hutao' and slot='combat1' and row_number=1",
-);
-assert.equal(hit.template, "{param1:F1P}");
-function series(query, length) {
-  const values = db.prepare(query).all();
-  assert.equal(values.length, length);
-  for (const [i, row] of values.entries())
-    assert(row.n === i + 1 && Number.isFinite(row.v));
-  return values.map((row) => row.v);
-}
-const talent = series(
-  "select level n,value v from talent_parameter where kit_slug='hutao' and slot='combat1' and parameter='param1' and level between 1 and 10 order by level",
-  10,
-);
-assert.equal(
-  one(
-    "select template from talent_attribute where kit_slug='hutao' and slot='combat2' and row_number=2",
-  ).template,
-  "{param2:F2P} Max HP",
-);
-const skill = series(
-  "select level n,value v from talent_parameter where kit_slug='hutao' and slot='combat2' and parameter='param2' and level between 1 and 10 order by level",
-  10,
-);
+const kits = exportKits(db);
 character.levels = db
   .prepare(
     "select level,ascension,base_atk,base_hp,base_def,ascension_bonus from character_level_stat where character_slug='hutao' and level<=90 order by level,ascension",
@@ -133,6 +110,7 @@ for (const [name, value] of Object.entries({
       .filter((x) => x.source_status !== "unobtainable_archive_entry")
       .map((x) => x.slug),
   },
-  hutao: { ...character, skill, talent, hit: hit.label },
+  kits,
+  hutao: { ...character, kit: kits.find((k) => k.slug === "hutao") },
 }))
   writeFileSync("src/data/generated/" + name + ".json", JSON.stringify(value));

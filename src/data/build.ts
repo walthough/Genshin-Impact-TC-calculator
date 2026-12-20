@@ -2,12 +2,15 @@ import { equipmentEffects, huTaoSets } from "../engine/sets";
 import { calculateArtifacts, type ArtifactBuild } from "../engine/artifacts";
 import type { Buff } from "../engine/buffs";
 import c from "./generated/hutao.json";
-import { huTaoFirstHit } from "../engine/hutao";
+import { huTaoKit, kitDefaults } from "../engine/huTaoKit";
+import type { Kit } from "../engine/talents";
+import { huTaoHit } from "../engine/hutao";
 import { polearms, weaponEffect } from "../engine/weaponRules";
 import type { Conditions } from "../engine/setEffects";
 export { c };
 const defaultPolearm = polearms.findIndex((x) => x.slug === "whitetassel");
 export const defaults = {
+  ...kitDefaults,
   character: c.levels.length - 1,
   weapon: polearms[defaultPolearm].levels.length - 1,
   rank: 5,
@@ -48,14 +51,17 @@ export const defaults = {
 };
 export function evaluate(
   s: typeof defaults & {
+    c6Triggers?: readonly number[];
+    healthEvents?: readonly import("../engine/huTaoKit").HealthEvent[];
     weaponInput?: Conditions;
     buffs?: readonly Buff[];
     artifacts?: ArtifactBuild;
     erTarget?: number;
   },
 ) {
-  if (!Number.isInteger(s.skill) || s.skill < 0 || s.skill > c.skill.length)
+  if (!Number.isInteger(s.skill) || s.skill < 0 || s.skill > 10)
     throw new RangeError("Invalid skill level");
+  const character = huTaoKit(c.kit as Kit, c.levels[s.character].ascension, s);
   const aura = (["None", "Hydro", "Cryo", "Electro"] as const)[s.aura];
   if (!aura) throw new RangeError("Invalid aura");
   const artifacts = s.artifacts ? calculateArtifacts(s.artifacts) : undefined;
@@ -67,8 +73,8 @@ export function evaluate(
     s.rank,
     s.weapon,
     {
-      kind: "normal",
-      element: s.skill && s.skillAge < 9 ? "Pyro" : "Physical",
+      kind: character.kind,
+      element: character.element,
       baseAtk: c.levels[s.character].base_atk + item.levels[s.weapon].base_atk,
       hp: s.hpPercent / 100,
       aura,
@@ -76,11 +82,12 @@ export function evaluate(
     },
     s.weaponInput,
   );
-  function calculate(proc: boolean) {
+  function calculate(proc: boolean, er = 1) {
     const effects = s.artifacts
       ? equipmentEffects(s.artifacts, {
-          kind: proc ? "proc" : "normal",
-          element: !proc && s.skill && s.skillAge < 9 ? "Pyro" : "Physical",
+          kind: proc ? "proc" : character.kind,
+          element: proc ? "Physical" : character.element,
+          er,
           weapon: "polearm",
           ownerElement: "Pyro",
           hp: s.hpPercent / 100,
@@ -88,7 +95,11 @@ export function evaluate(
           skillAge: s.skill ? s.skillAge : undefined,
         })
       : [];
-    const hit = huTaoFirstHit({
+    const hit = huTaoHit({
+      kind: character.kind,
+      element: character.element,
+      blossomRatio: character.blossomRatio,
+      blossomHp: s.blossomHp,
       proc,
       aura,
       overloadedBonus: s.overloadedBonus / 100,
@@ -98,7 +109,7 @@ export function evaluate(
       skillAge: s.skillAge,
       hydro: !!s.hydro,
       yelanAge: s.yelan ? s.yelanAge : undefined,
-      buffs: [...huTaoSets(effects), ...(s.buffs ?? [])],
+      buffs: [...character.buffs, ...huTaoSets(effects), ...(s.buffs ?? [])],
       gobletBonuses: artifacts?.main,
       modifiers: {
         baseMultiplier: proc ? 1 : 1 + s.baseIncrease / 100,
@@ -110,7 +121,7 @@ export function evaluate(
         defIgnore: s.defIgnore / 100,
         resReduction: s.resReduction / 100,
       },
-      skillRate: s.skill === 0 ? 0 : c.skill[s.skill - 1],
+      skillRate: character.skillRate,
       bonuses: [
         { source: item.name, ...passive.stats },
         ...(artifacts ? [{ source: "Artifacts", ...artifacts.total }] : []),
@@ -133,7 +144,7 @@ export function evaluate(
       weaponConversion: passive.conversion,
       baseRate: c.base_crit_rate,
       baseDamage: c.base_crit_damage,
-      talent: proc ? passive.proc : c.talent[s.talent - 1],
+      talent: proc ? passive.proc : character.rate,
       normalBonus: proc ? passive.physical : passive.bonus,
       enemyLevel: s.enemy,
       resistance: s.res / 100,
@@ -146,11 +157,23 @@ export function evaluate(
       erMet: hit.stats.total.er * 100 + 1e-9 >= (s.erTarget ?? 100),
     };
   }
-  const hit = calculate(false);
+  let hit = calculate(false);
+  if (
+    character.kind === "burst" &&
+    hit.effects.some((x) => x.name === "Emblem of Severed Fate" && x.tier === 4)
+  )
+    hit = calculate(false, hit.stats.total.er);
   const proc = passive.proc ? calculate(true) : undefined;
   const procAverage = (proc?.average ?? 0) * passive.chance;
   return {
     ...hit,
+    character,
+    healing:
+      character.healing *
+      hit.stats.total.hp *
+      (1 + hit.effects.reduce((n, x) => n + (x.utility.healing ?? 0), 0)) *
+      (1 +
+        hit.effects.reduce((n, x) => n + (x.utility.incomingHealing ?? 0), 0)),
     proc,
     procAverage,
     combinedAverage: hit.average + procAverage + (hit.packet?.average ?? 0),

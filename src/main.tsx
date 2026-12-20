@@ -1,3 +1,5 @@
+import { KitLibrary } from "./KitLibrary";
+import { actions } from "./engine/huTaoKit";
 import { Artifacts, initialGear } from "./Artifacts";
 import { AdvancedPreview } from "./AdvancedPreview";
 import { ReactionPreview } from "./ReactionPreview";
@@ -11,6 +13,11 @@ import { defaults, evaluate, c } from "./data/build";
 import manifest from "./data/generated/manifest.json";
 import portrait from "./assets/Hutao.png";
 import "./style.css";
+const training = Array.from({ length: 10 }, (_, i) => "Talent " + (i + 1));
+const elapsed = (max: number) => [
+  "No trigger",
+  ...Array.from({ length: max + 1 }, (_, i) => i + " s ago"),
+];
 const useBuild = create<typeof defaults>(() => defaults);
 const pct = (x: number) => +(x * 100).toFixed(4) + "%";
 const levels = (list: readonly { level: number; ascension: number }[]) =>
@@ -141,8 +148,8 @@ function BuffControls() {
   }
   return (
     <div className="my-4 rounded-lg bg-[#15161d] p-4">
-      <h2>Buffs at impact</h2>
-      {!!s.skill && slider("skillAge", "Time since skill cast", 10)}
+      <h2>Buffs at evaluation</h2>
+      {!!s.skill && slider("skillAge", "Time since skill cast", 18)}
       {slider("hpPercent", "Current HP", 100)}
       <p className="text-xs mb-3">
         At ascension 4, Sanguine Rouge grants 33% Pyro DMG at 50% HP or lower.
@@ -249,8 +256,12 @@ function App() {
           alt=""
         />
         <div>
-          <h1 className="font-semibold text-2xl">Hu Tao · Normal Attack</h1>
-          <p>First hit · {h.element} DMG · C0</p>
+          <h1 className="font-semibold text-2xl">
+            Hu Tao · {actions[s.action]}
+          </h1>
+          <p>
+            {h.element} DMG · C{s.constellation}
+          </p>
         </div>
         <button
           className="ml-auto"
@@ -264,6 +275,7 @@ function App() {
           Reset
         </button>
       </div>
+      <KitLibrary key={"kits-" + reset} />
       <Artifacts
         key={reset}
         state={gear}
@@ -277,6 +289,17 @@ function App() {
         <section>
           <h2>Build</h2>
           <div className="grid grid-cols-2 gap-4">
+            <Choice name="action" title="Attack or hit" options={actions} />
+            <Choice
+              name="constellation"
+              title="Constellation"
+              options={[
+                "C0",
+                ...c.kit.constellations.map(
+                  (x) => "C" + x.rank + " · " + x.name,
+                ),
+              ]}
+            />
             <Choice
               name="character"
               title={c.name}
@@ -285,7 +308,7 @@ function App() {
             <Choice
               name="talent"
               title="Normal Attack"
-              options={c.talent.map((_, i) => "Talent " + (i + 1))}
+              options={training}
               offset={1}
             />
             <label>
@@ -405,16 +428,114 @@ function App() {
                 </div>
               ))}
           </section>
-          <Choice
-            name="skill"
-            title="Guide to Afterlife"
-            options={[
-              "Off",
-              ...c.skill.map(
-                (x, i) => "Lv. " + (i + 1) + " · " + pct(x) + " Max HP",
-              ),
-            ]}
-          />
+          <h2>Talents and unlocks</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Choice
+              name="skill"
+              title="Guide to Afterlife"
+              options={["Off", ...training]}
+            />
+            <Choice
+              name="burst"
+              title="Spirit Soother"
+              options={training}
+              offset={1}
+            />
+            {s.action === 11 && !s.skill && (
+              <Choice
+                name="inactiveSkill"
+                title="Blood Blossom skill level"
+                options={training}
+                offset={1}
+              />
+            )}
+            {s.action === 12 && (
+              <Choice
+                name="targets"
+                title="Enemies hit for healing"
+                options={["1", "2", "3", "4", "5+"]}
+                offset={1}
+              />
+            )}
+            {s.constellation >= 4 && (
+              <Choice
+                name="markedDefeatAge"
+                title="C4 · Marked enemy defeated"
+                options={elapsed(15)}
+                offset={-1}
+              />
+            )}
+            {s.constellation === 6 && (
+              <Choice
+                name="c6Age"
+                title="C6 · Last successful trigger"
+                options={elapsed(10)}
+                offset={-1}
+              />
+            )}
+          </div>
+          {s.action === 11 && s.constellation >= 2 && (
+            <label className="block my-3">
+              Max HP when mark applied (0 uses current)
+              <input
+                className="block w-full rounded-md p-2 bg-[#13141c]"
+                type="number"
+                min="0"
+                value={s.blossomHp}
+                onChange={(ev) =>
+                  useBuild.setState({
+                    blossomHp: Math.max(0, Number(ev.target.value) || 0),
+                  })
+                }
+              />
+            </label>
+          )}
+          <p className="my-3 text-teal-300">
+            Effective levels · Normal {s.talent} / Skill{" "}
+            {h.character.kit.talent("combat2").level} / Burst{" "}
+            {h.character.kit.talent("combat3").level}
+          </p>
+          {h.character.kit.talents.some((t) => t.aboveCap) && (
+            <p className="text-amber-300">
+              Theoretical build · A{char.ascension} training cap is{" "}
+              {h.character.kit.cap} before bonuses.
+            </p>
+          )}
+          {h.character.active && (
+            <p>
+              Guide to Afterlife · {pct(h.character.skillRate)} Max HP to ATK
+            </p>
+          )}
+          {s.constellation === 6 && (
+            <p>
+              Use a qualifying HP drop below 25%, lethal hit or 1 HP trigger.
+              Cooldown 60 s.
+            </p>
+          )}
+          <details className="my-2">
+            <summary className="cursor-pointer">
+              Passive and constellation details
+            </summary>
+            {h.character.kit.talents
+              .filter((t) => !t.combat)
+              .map((t) => (
+                <div key={t.slot} className="py-2">
+                  <b>
+                    {t.name} · {t.unlocked ? "Unlocked" : "Locked"}
+                  </b>
+                  <p>{t.description}</p>
+                </div>
+              ))}
+            {c.kit.constellations.map((x) => (
+              <div key={x.rank} className="py-2">
+                <b>
+                  C{x.rank} · {x.name} ·{" "}
+                  {h.character.kit.has(x.rank) ? "Unlocked" : "Locked"}
+                </b>
+                <p>{x.description}</p>
+              </div>
+            ))}
+          </details>
           <BuffControls />
           <Choice
             name="aura"
@@ -464,12 +585,37 @@ function App() {
           <hr />
           <p>
             Hu Tao is on field. Enter HP after any skill cost. Manual stats and
-            resonance apply at cast and impact. Team effects are independent
+            resonance apply at cast and impact. For Burst, use cast time for
+            buffs and HP before healing. Team effects are independent
             assumptions. The selected aura applies to this hit only.
           </p>
         </section>
         <section>
           <h2>Damage per hit</h2>
+          <div className="mb-3 text-teal-300">
+            {s.action === 7 && <div>Stamina cost · {h.character.stamina}</div>}
+            {h.character.appliesBlossom && <div>Applies Blood Blossom</div>}
+            {s.action === 11 && (
+              <div>
+                One existing mark · every {h.character.blossomInterval} s for{" "}
+                {h.character.blossomDuration} s
+                {h.blossomFlat > 0 &&
+                  " · C2 +" + h.blossomFlat.toFixed(2) + " base DMG"}
+              </div>
+            )}
+            {s.action === 12 && (
+              <div>Healing before overheal · {h.healing.toFixed(2)} HP</div>
+            )}
+            {h.character.c6 && (
+              <div>
+                C6 active · +100% CRIT Rate, +200% RES and greatly increased
+                interruption resistance
+              </div>
+            )}
+            {h.character.allyBuffs.map((b) => (
+              <div key={b.id}>{b.source} · +12% CRIT Rate for allies only</div>
+            ))}
+          </div>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
@@ -548,7 +694,7 @@ function App() {
           <div className="space-y-2">
             <div className="flex justify-between">
               <span>{w.name}</span>
-              <b>+{pct(h.bonus)} Normal DMG</b>
+              <b>+{pct(h.bonus)} weapon DMG bonus</b>
             </div>
             {h.buffs.active.map((x) => (
               <div key={x.id} className="flex justify-between gap-2">

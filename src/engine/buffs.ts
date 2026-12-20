@@ -5,9 +5,13 @@ import type { Conversion, StatSource } from "./stats";
 export interface EventContext {
   time: number;
   actor: string;
+  actorElement?: string | null;
+  hexerei?: boolean;
   active: string;
   element: string;
   kind: string;
+  /** Zero-based index among packets of this attack type in the selected action. */
+  kindIndex?: number;
   /** Current HP divided by max HP. */
   hp: number;
 }

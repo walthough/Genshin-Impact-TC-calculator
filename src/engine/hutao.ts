@@ -10,6 +10,10 @@ export interface Build {
   vaporizeBonus: number;
   meltBonus: number;
   skillRate: number;
+  kind: string;
+  element: "Pyro" | "Physical";
+  blossomRatio: number;
+  blossomHp: number;
   hp: number;
   skillAge: number;
   hydro: boolean;
@@ -34,7 +38,7 @@ export interface Build {
   enemyLevel: number;
   resistance: number;
 }
-export function huTaoFirstHit(b: Build) {
+export function huTaoHit(b: Build) {
   if (
     !Number.isFinite(b.skillAge) ||
     b.skillAge < 0 ||
@@ -42,28 +46,17 @@ export function huTaoFirstHit(b: Build) {
       (!Number.isFinite(b.yelanAge) || b.yelanAge < 0))
   )
     throw new RangeError("Invalid elapsed time");
-  const infused = b.skillRate > 0 && b.skillAge < 9;
-  const element = infused && !b.proc ? "Pyro" : "Physical";
+  const infused = b.skillRate > 0;
+  const element = b.proc ? "Physical" : b.element;
   const context: EventContext = {
     time: b.skillAge,
     active: "hutao",
     actor: "hutao",
     hp: b.hp,
-    kind: b.proc ? "proc" : "normal",
+    kind: b.proc ? "proc" : b.kind,
     element,
   };
-  const rules: Buff[] = [
-    {
-      id: "sanguine",
-      source: "Sanguine Rouge",
-      owner: "hutao",
-      target: "self",
-      element: "Pyro",
-      when: (c) => b.character.ascension >= 4 && c.hp <= 0.5,
-      effect: () => ({ modifiers: { extraBonus: 0.33 } }),
-    },
-    ...(b.buffs ?? []),
-  ];
+  const rules: Buff[] = [...(b.buffs ?? [])];
   if (b.hydro)
     rules.push({
       id: "hydro",
@@ -120,10 +113,14 @@ export function huTaoFirstHit(b: Build) {
     buffs.conversions,
   );
   const goblet = b.gobletBonuses?.[element] ?? 0;
+  const blossomFlat = b.proc
+    ? 0
+    : b.blossomRatio * (b.blossomHp || stats.total.hp);
   const hit = {
     ...buffs.modifiers,
     flatBonus:
       (buffs.modifiers.flatBonus ?? 0) +
+      blossomFlat +
       stats.total.atk *
         buffs.active.reduce((sum, b) => sum + (b.flatAtk ?? 0), 0),
     extraBonus: (buffs.modifiers.extraBonus ?? 0) + goblet,
@@ -137,7 +134,7 @@ export function huTaoFirstHit(b: Build) {
     critDamage: stats.total.critDamage,
   };
   const packet =
-    infused && !b.proc && b.aura === "Electro"
+    element === "Pyro" && b.aura === "Electro"
       ? calculatePacket(
           "Overloaded",
           {
@@ -154,6 +151,7 @@ export function huTaoFirstHit(b: Build) {
       : undefined;
   return {
     goblet,
+    blossomFlat,
     packet,
     stats,
     element: context.element,
