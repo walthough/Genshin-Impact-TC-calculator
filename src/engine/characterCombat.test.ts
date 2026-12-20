@@ -6,6 +6,26 @@ import type { Kit } from "./talents";
 
 const kits: Kit[] = JSON.parse(catalog);
 const bennett = kits.find((kit) => kit.slug === "bennett")!;
+
+it("keeps a successful Bennett grant for 2.1s without extra healing or double ATK", () => {
+  const field = (lastAtk: number, fieldAge: number, recipientHp: number) =>
+    evaluateCharacterCombat(bennett, progression, "field", {
+      baseAtk: 500,
+      fieldAge,
+      lastAtk,
+      recipientHp,
+    }).facts.map((row) => row.value);
+  expect(field(2.099, 12, 50).slice(0, 2)).toEqual([280, 0]);
+  expect(field(2.1, 12, 50).slice(0, 2)).toEqual([0, 0]);
+  expect(field(1, 6, 70)[0]).toBe(280);
+  const tap = (lastAtk: number) =>
+    evaluateCharacterCombat(bennett, progression, "press", {
+      fieldAge: 6,
+      lastAtk,
+      hpPercent: 100,
+    }).packets[0].base;
+  expect(tap(1)).toBe(tap(-1));
+});
 const barbara = kits.find((kit) => kit.slug === "barbara")!;
 const aloy = kits.find((kit) => kit.slug === "aloy")!;
 const yelan = kits.find((kit) => kit.slug === "yelan")!;

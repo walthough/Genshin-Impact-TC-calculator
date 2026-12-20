@@ -1,4 +1,6 @@
 import {
+  ageField,
+  within,
   talentHit,
   type AttackKind,
   type CombatAdapter,
@@ -26,6 +28,7 @@ const bennettCombat: CombatAdapter = {
     field: { label: "Inspiration Field tick" },
   },
   fields: {
+    lastAtk: ageField("Last successful ATK grant on this recipient"),
     fieldAge: {
       label: "Field age in seconds (−1 for absent)",
       initial: -1,
@@ -62,15 +65,25 @@ const bennettCombat: CombatAdapter = {
       (fieldAge >= 0 && fieldAge < q.param5 && s.fieldTick === 1);
     const receivesAtk = (hp: number) => kit.has(1) || hp > 0.7;
     const atkBonus = s.baseAtk * (q.param4 + (kit.has(1) ? 0.2 : 0));
-    const ownFieldAtk = field && receivesAtk(s.hpPercent / 100);
+    // A previous grant can survive a healing-only tick or leaving the circle.
+    const lingering = within(s.lastAtk, 2.1);
+    const ownFieldAtk = lingering || (field && receivesAtk(s.hpPercent / 100));
     const a4 = kit.talent("passive2").unlocked && ownFieldAtk;
     const buffs = [
       kit.buff("combat3", {
         id: "bennett-field-atk",
         target: "active",
-        duration: q.param5,
-        events: field ? [{ time: -fieldAge }] : [],
+        duration: 2.1,
+        events: field ? [{ time: 0 }] : [],
         when: ({ hp }) => receivesAtk(hp),
+        effect: () => ({ stats: { atk: atkBonus } }),
+      }),
+      kit.buff("combat3", {
+        id: "bennett-lingering-atk",
+        target: "active",
+        duration: 2.1,
+        events: lingering ? [{ time: -s.lastAtk }] : [],
+        when: ({ hp }) => !field || !receivesAtk(hp),
         effect: () => ({ stats: { atk: atkBonus } }),
       }),
       kit.buff(6, {
@@ -118,7 +131,10 @@ const bennettCombat: CombatAdapter = {
     } else if (action === "field") {
       facts.push({
         label: "Recipient ATK bonus",
-        value: field && receivesAtk(s.recipientHp / 100) ? atkBonus : 0,
+        value:
+          lingering || (field && receivesAtk(s.recipientHp / 100))
+            ? atkBonus
+            : 0,
       });
       const healing = (q.param2 * s.hp + q.param3) * (1 + s.healingBonus / 100);
       facts.push({
