@@ -17,6 +17,8 @@ type PacketScaling = {
   stat?: "atk" | "hp" | "def" | "em" | "fixed";
 };
 export type Packet = PacketScaling & {
+  /** Observed aura on this hit, after application cooldowns. */
+  aura?: import("./reactions").ReactionInput["aura"];
   /** Element-specific adjustment to enemy resistance before reductions. */
   resistanceOffset?: number;
   direct?: {

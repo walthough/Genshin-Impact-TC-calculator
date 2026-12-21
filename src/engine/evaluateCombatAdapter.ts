@@ -106,6 +106,7 @@ export function evaluateCombatAdapter(
         castAge: packetCastAge = castAge,
         additionalScaling = [],
         resistanceOffset = 0,
+        aura,
         direct,
       }) => {
         const kindIndex = kindCounts.get(kind) ?? 0;
@@ -196,6 +197,9 @@ export function evaluateCombatAdapter(
         }
         const hit = calculateConventionalHit({
           ...active.modifiers,
+          reaction: aura
+            ? { trigger: element, aura, em: stats.em, bonuses: active.reactionBonuses }
+            : undefined,
           terms,
           level: s.level,
           enemyLevel: s.enemyLevel,

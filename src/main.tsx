@@ -827,7 +827,7 @@ function App() {
         </section>
       </div>
       <AdvancedPreview key={"advanced-" + reset} />
-      <ReactionPreview key={reset} />
+      <ReactionPreview key={"reactions-" + reset} />
     </main>
   );
 }
