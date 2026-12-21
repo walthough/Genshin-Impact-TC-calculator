@@ -28,6 +28,7 @@ const bennettCombat: CombatAdapter = {
     field: { label: "Inspiration Field tick" },
   },
   fields: {
+    infusionExit: ageField("Exit after receiving C6 infusion"),
     lastAtk: ageField("Last successful ATK grant on this recipient"),
     fieldAge: {
       label: "Field age in seconds (−1 for absent)",
@@ -101,7 +102,7 @@ const bennettCombat: CombatAdapter = {
         effect: () => ({ stats: { er: 0.3 } }),
       }),
     ];
-    const pyroInfusion = field && kit.has(6);
+    const pyroInfusion = kit.has(6) && (field || within(s.infusionExit, 2));
     const weaponElement = pyroInfusion ? "Pyro" : "Physical";
     const packets: Packet[] = [];
     const facts: Fact[] = [];
@@ -143,7 +144,7 @@ const bennettCombat: CombatAdapter = {
       });
       facts.push({
         label: "Recipient Pyro DMG Bonus",
-        value: pyroInfusion ? 15 : 0,
+        value: field && kit.has(6) ? 15 : 0,
         unit: "%",
       });
       facts.push({

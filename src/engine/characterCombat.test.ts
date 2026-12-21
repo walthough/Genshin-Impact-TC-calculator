@@ -31,6 +31,34 @@ const aloy = kits.find((kit) => kit.slug === "aloy")!;
 const yelan = kits.find((kit) => kit.slug === "yelan")!;
 const progression = { ascension: 6, constellation: 0, trained: {} };
 
+it("expires Bennett C6 infusion two seconds after exit independently of ATK", () => {
+  const outside = (action: string, infusionExit: number, constellation = 6) =>
+    evaluateCharacterCombat(
+      bennett,
+      { ...progression, constellation },
+      action,
+      { fieldAge: 6, fieldTick: 0, infusionExit, recipientHp: 50 },
+    );
+  expect(outside("field", 1.999).facts.map((f) => f.value).slice(0, 4))
+    .toEqual([0, 0, 0, "Yes"]);
+  for (const action of ["n1", "charged", "high"]) {
+    for (const hit of outside(action, 1.999).packets) {
+      expect(hit.element).toBe("Pyro");
+      expect(hit.totalBonus).toBe(0);
+    }
+    expect(outside(action, 2).packets[0].element).toBe("Physical");
+    expect(outside(action, 0, 5).packets[0].element).toBe("Physical");
+  }
+  const after = evaluateCharacterCombat(
+    bennett,
+    { ...progression, constellation: 6 },
+    "field",
+    { infusionExit: 2, lastAtk: 2.05 },
+  );
+  expect(after.facts[0].value).toBeGreaterThan(0);
+  expect(after.facts[3].value).toBe("No");
+});
+
 it("keeps Bennett's charged skill hits and C4 follow-up separate", () => {
   const result = evaluateCharacterCombat(
     bennett,
