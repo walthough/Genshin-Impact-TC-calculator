@@ -98,6 +98,8 @@ export default {
     if (action === "shard" || action === "targeting") {
       let hit = true;
       if (action === "targeting") {
+        if (!s.enemies)
+          throw new RangeError("Shower targeting requires at least one enemy");
         const history = [s.oldest, s.older, s.previousTwo, s.latest];
         const blocked = history.filter(Boolean).sort((a, b) => a - b);
         if (

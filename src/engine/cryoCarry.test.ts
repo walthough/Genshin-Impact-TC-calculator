@@ -55,6 +55,10 @@ it("separates Shower snapshot from dynamic C4 exposure", () => {
   expect(g("n1", 4, { exposure: 12, exit: 3 }).packets[0].totalBonus).toBe(0);
 });
 it("keeps random placements and AoE hits out of Shower targeting history", () => {
+  expect(() => g("targeting", 4, { enemies: 0, splash: 1 })).toThrow(
+    /at least one enemy/,
+  );
+  expect(g("shard", 4, { enemies: 0 }).packets).toHaveLength(1);
   const solo = { latest: 1, exposure: 2.99 };
   const miss = g("targeting", 4, solo);
   expect(miss.packets).toHaveLength(0);
