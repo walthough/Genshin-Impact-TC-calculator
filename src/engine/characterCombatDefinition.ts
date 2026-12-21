@@ -17,6 +17,8 @@ type PacketScaling = {
   stat?: "atk" | "hp" | "def" | "em" | "fixed";
 };
 export type Packet = PacketScaling & {
+  /** Element-specific adjustment to enemy resistance before reductions. */
+  resistanceOffset?: number;
   direct?: {
     event: import("./advanced").DirectEvent;
     baseBonus: number;

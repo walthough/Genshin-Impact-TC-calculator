@@ -15,13 +15,14 @@ export function stellarBolt(
   s: Inputs,
   coefficient: number,
   bonus: number,
+  element: "Electro" | "Cryo" = "Electro",
 ): Packet {
   return {
-    ...talentHit(label, "proc", "Electro", coefficient),
+    ...talentHit(label, "proc", element, coefficient),
     direct: {
       event: {
         name: "Stellar-Conduct",
-        element: "Electro",
+        element,
         applications: s.field ? s.applications : 0,
       },
       baseBonus: 0,

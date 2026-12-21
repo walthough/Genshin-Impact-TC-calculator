@@ -96,6 +96,7 @@ export function evaluateCombatAdapter(
         guaranteedCrit,
         castAge: packetCastAge = castAge,
         additionalScaling = [],
+        resistanceOffset = 0,
         direct,
       }) => {
         const kindIndex = kindCounts.get(kind) ?? 0;
@@ -152,7 +153,7 @@ export function evaluateCombatAdapter(
             0,
           );
           const effectiveResistance =
-            s.resistance / 100 - (active.modifiers.resReduction ?? 0);
+            s.resistance / 100 + resistanceOffset - (active.modifiers.resReduction ?? 0);
           const hit = directDamage({
             event: direct.event,
             talent: scaled,
@@ -188,7 +189,7 @@ export function evaluateCombatAdapter(
           terms,
           level: s.level,
           enemyLevel: s.enemyLevel,
-          resistance: s.resistance / 100,
+          resistance: s.resistance / 100 + resistanceOffset,
           bonus: s.bonus / 100,
           critRate: guaranteedCrit ? 1 : stats.critRate,
           critDamage: stats.critDamage,
