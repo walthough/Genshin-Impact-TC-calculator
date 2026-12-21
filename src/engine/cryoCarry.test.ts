@@ -54,6 +54,30 @@ it("separates Shower snapshot from dynamic C4 exposure", () => {
   ).toBe(0.25);
   expect(g("n1", 4, { exposure: 12, exit: 3 }).packets[0].totalBonus).toBe(0);
 });
+it("keeps random placements and AoE hits out of Shower targeting history", () => {
+  const solo = { latest: 1, exposure: 2.99 };
+  const miss = g("targeting", 4, solo);
+  expect(miss.packets).toHaveLength(0);
+  expect(fact(miss, "Next history, oldest first")).toBe("0, 0, 1, 0");
+  const splash = g("targeting", 4, { ...solo, splash: 1 });
+  expect(splash.packets[0].normal).toBeCloseTo(878.4 * 1.05 * 0.45);
+  expect(fact(splash, "Eligible enemies")).toBe(0);
+  expect(g("targeting", 4, { dodge: 1 }).packets).toHaveLength(0);
+});
+it("rolls the last four targets forward even across five-drop boundaries", () => {
+  const s = { enemies: 5, oldest: 2, older: 3, previousTwo: 4, latest: 5 };
+  const hit = g("targeting", 4, { ...s, exposure: 12 });
+  expect(fact(hit, "Eligible enemies")).toBe(1);
+  expect(fact(hit, "Next history, oldest first")).toBe("3, 4, 5, 1");
+  expect(hit.packets[0].totalBonus).toBe(0.25);
+  const group = { ...s, enemies: 7, pick: 2 };
+  const other = g("targeting", 4, group);
+  expect(fact(other, "Eligible enemies")).toBe(3);
+  expect(fact(other, "Target ID (0 for random location)")).toBe(6);
+  expect(other.packets).toHaveLength(0);
+  expect(() => g("targeting", 4, { ...group, pick: 4 })).toThrow();
+  expect(() => g("targeting", 4, { ...s, latest: 2 })).toThrow();
+});
 it("uses boosted Ice Lotus HP, damage, charges and C6 expiry", () => {
   const r = g("lotus", 5, { hp: 10000 });
   expect(fact(r, "Lotus HP")).toBe(15000);

@@ -22,6 +22,7 @@ export default {
     skill: { label: "Trail of the Qilin" },
     lotus: { label: "Ice Lotus explosion" },
     shard: { label: "Celestial Shower shard" },
+    targeting: { label: "Next Shower drop against enemy 1" },
   },
   fields: {
     flight: aimedFlight,
@@ -32,6 +33,19 @@ export default {
     exposure: ageField("Target time in Shower at hit or exit"),
     exit: ageField("Since target left Shower"),
     weak: countField("Arrow hits weak point (0 or 1)", 0, 1),
+    enemies: countField("Enemies in Shower (IDs 1 through N)", 1),
+    oldest: countField("Target four drops ago (0 for none)"),
+    older: countField("Target three drops ago (0 for none)"),
+    previousTwo: countField("Target two drops ago (0 for none)"),
+    latest: countField("Last drop target (0 for none)"),
+    pick: {
+      label: "Random choice among eligible IDs in ascending order",
+      initial: 1,
+      min: 1,
+      step: 1,
+    },
+    splash: countField("Other placement hits enemy 1 via AoE", 0, 1),
+    dodge: countField("Enemy 1 evades a direct drop", 0, 1),
   },
   evaluate(kit, action, s) {
     const n = kit.talent("combat1").parameters,
@@ -81,8 +95,36 @@ export default {
         { label: "Charges", value: kit.has(2) ? 2 : 1 },
       );
     }
-    if (action === "shard") {
-      packets.push(talentHit("Ice shard", "burst", "Cryo", q.param1));
+    if (action === "shard" || action === "targeting") {
+      let hit = true;
+      if (action === "targeting") {
+        const history = [s.oldest, s.older, s.previousTwo, s.latest];
+        const blocked = history.filter(Boolean).sort((a, b) => a - b);
+        if (
+          blocked.some((id) => id > s.enemies) ||
+          new Set(blocked).size !== blocked.length
+        )
+          throw new RangeError(
+            "Use distinct enemy IDs in the field or 0 for untargeted drops",
+          );
+        const eligible = s.enemies - blocked.length;
+        if (eligible && s.pick > eligible)
+          throw new RangeError("Random choice exceeds eligible enemies");
+        // Skip blocked IDs without allocating a list proportional to enemy count.
+        let target = eligible ? s.pick : 0;
+        for (const id of blocked) if (id <= target) target++;
+        hit = target === 1 ? !s.dodge : !!s.splash;
+        facts.push(
+          { label: "Drop interval", value: 0.3, unit: "s" },
+          { label: "Eligible enemies", value: eligible },
+          { label: "Target ID (0 for random location)", value: target },
+          {
+            label: "Next history, oldest first",
+            value: [...history.slice(1), target].join(", "),
+          },
+        );
+      }
+      if (hit) packets.push(talentHit("Ice shard", "burst", "Cryo", q.param1));
       facts.push(
         { label: "Duration", value: q.param2, unit: "s" },
         { label: "Cooldown", value: q.param3, unit: "s" },
