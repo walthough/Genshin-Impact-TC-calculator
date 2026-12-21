@@ -51,7 +51,9 @@ export function resolveKit(kit: Kit, p: Progression) {
     );
     const boost = stars.filter((x) => x.boost === t.slot).length * 3;
     const extra = check(p.extra?.[t.slot] ?? 0, 0, 14, "Invalid talent bonus");
-    const level = Math.min(15, trained + boost + extra);
+    // Master of Weaponry includes Tartaglia himself, even at ascension zero.
+    const mastery = kit.slug === "tartaglia" && t.slot === "combat1" ? 1 : 0;
+    const level = Math.min(15, trained + boost + extra + mastery);
     const ascension = t.slot === "passive1" ? 1 : t.slot === "passive2" ? 4 : 0;
     const parameters: Record<string, number> = {};
     for (const [key, values] of Object.entries(t.parameters)) {
