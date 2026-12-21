@@ -44,6 +44,8 @@ export function evaluateCombatAdapter(
     buffs = [],
     facts = [],
     swirl,
+    swirlFlat,
+    swirlCrit,
     onField = true,
     castAge,
   } = adapter.evaluate(kit, action, s);
@@ -69,7 +71,10 @@ export function evaluateCombatAdapter(
         active.sources.reduce((total, source) => total + (source.em ?? 0), 0);
       return calculatePacket(
         "Swirl",
-        { id: data.slug, level: s.level, em, bonuses: active.reactionBonuses },
+        {
+          id: data.slug, level: s.level, em, bonuses: active.reactionBonuses,
+          swirlFlat, crit: swirlCrit ? { Swirl: swirlCrit } : undefined,
+        },
         { [swirl]: s.resistance / 100 - (active.modifiers.resReduction ?? 0) },
         swirl,
       );
@@ -82,6 +87,10 @@ export function evaluateCombatAdapter(
             label: swirlResult.element + " Swirl damage",
             value: swirlResult.normal,
           },
+          ...(swirlCrit ? [
+            { label: "Critical Swirl damage", value: swirlResult.critical },
+            { label: "Average Swirl damage", value: swirlResult.average },
+          ] : []),
         ]
       : facts,
     swirl: swirlResult,

@@ -81,6 +81,8 @@ export interface CombatAdapter {
     buffs?: Buff[];
     facts?: Fact[];
     swirl?: AbsorbableElement;
+    swirlFlat?: number;
+    swirlCrit?: { rate: number; damage: number };
     onField?: boolean;
     castAge?: number;
   };

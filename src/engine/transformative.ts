@@ -25,6 +25,7 @@ export interface Owner extends ReactionWeapon {
   level: number;
   em: number;
   bonuses?: ReactionBonuses;
+  swirlFlat?: number;
   crit?: Partial<Record<Transformative, { rate: number; damage: number }>>;
 }
 function positiveOrZero(value: number) {
@@ -49,7 +50,8 @@ export function calculatePacket(
   const emBonus = 16 * (em / (2000 + em));
   const bonus = positiveOrZero((owner.bonuses?.[name] ?? 0) + extra.bonus);
   const coefficient = coefficients[name];
-  const base = levelMultiplier * coefficient * (1 + emBonus + bonus);
+  const base = levelMultiplier * coefficient * (1 + emBonus + bonus) +
+    (name === "Swirl" ? positiveOrZero(owner.swirlFlat ?? 0) : 0);
   const chain =
     name === "Swirl" && secondary
       ? resolveReaction(
