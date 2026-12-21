@@ -11,6 +11,7 @@ import {
 } from "./characterCombatDefinition";
 
 const attacks = standardAttacks(4, 7);
+const spiritKinds = ["normal", "charged", "plunge", "skill", "burst"];
 
 const sucroseCombat: CombatAdapter = {
   stats: ["atk", "em"],
@@ -29,6 +30,7 @@ const sucroseCombat: CombatAdapter = {
     swirlAge: ageField("Age of last Swirl or Stellar Swirl A1 grant"),
     infused: elementField("Large Wind Spirit absorption element"),
     burstAge: ageField("Age of Large Wind Spirit"),
+    smallAge: ageField("Age of Small Wind Spirit creation"),
     talentHitAge: ageField("Age of latest successful Skill or Burst hit"),
     emCaptured: {
       label: "Elemental Mastery at the previous A4 grant",
@@ -71,6 +73,7 @@ const sucroseCombat: CombatAdapter = {
     const swirled = absorbableElements[s.swirlElement - 1];
     const swirlAge = action === "swirl" && swirled ? 0 : s.swirlAge;
     const burstEvents = burstAge >= 0 ? [{ time: -burstAge }] : [];
+    const smallAge = action === "skill" ? 0 : s.smallAge;
     const buffs: Buff[] = [
       kit.buff("passive1", {
         id: "sucrose-catalyst-conversion",
@@ -100,6 +103,17 @@ const sucroseCombat: CombatAdapter = {
         }),
       }),
       {
+        id: "sucrose-small-rite",
+        owner: "sucrose",
+        source: "Hexerei: Secret Rite",
+        target: "team",
+        duration: 15,
+        timing: "snapshot",
+        events: s.hexerei && smallAge >= 0 ? [{ time: -smallAge }] : [],
+        when: ({ kind }) => spiritKinds.includes(kind),
+        effect: () => ({ modifiers: { extraBonus: 0.0571428 } }),
+      },
+      {
         id: "sucrose-secret-rite",
         owner: "sucrose",
         source: "Hexerei: Secret Rite",
@@ -107,9 +121,7 @@ const sucroseCombat: CombatAdapter = {
         duration: 20,
         timing: "snapshot",
         events: s.hexerei ? burstEvents : [],
-        when: ({ hexerei, kind }) =>
-          !!hexerei &&
-          ["normal", "charged", "plunge", "skill", "burst"].includes(kind),
+        when: ({ hexerei, kind }) => !!hexerei && spiritKinds.includes(kind),
         effect: () => ({ modifiers: { extraBonus: 0.0714285 } }),
       },
     ];

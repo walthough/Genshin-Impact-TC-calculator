@@ -235,6 +235,51 @@ it("snapshots Fischl's Rite on Oz reposition and gates A4 ownership and C6 expir
   ).toHaveLength(0);
 });
 
+it("doubles only live Fischl Rite grants after a coordinated hit", () => {
+  const s = {
+    hexerei: 1,
+    ozAge: 5,
+    overloadAge: 6,
+    chargedAge: 6,
+    atk: 1000,
+    baseAtk: 400,
+  };
+  const first = preview("fischl", "coordinated", 6, s);
+  expect(first.packets[0].base).toBe(327);
+  expect(fact(first, "Secret Rite reaction ATK bonus")).toBe(45);
+  expect(fact(first, "Secret Rite reaction Elemental Mastery bonus")).toBe(180);
+  const after = { ...s, coordinatedAge: 3 };
+  expect(preview("fischl", "coordinated", 6, after).packets[0].base).toBe(327);
+  expect(
+    preview("fischl", "coordinated", 6, {
+      ...after,
+      ozSnapshotAge: 2,
+    }).packets[0].base,
+  ).toBe(354);
+  const actor = {
+    actor: "kaeya",
+    active: "kaeya",
+    kind: "skill",
+    time: 0,
+    hp: 1,
+    element: "Cryo",
+  };
+  const grants = (coordinatedAge: number, patch = {}, c = 6) =>
+    resolveBuffs(
+      preview("fischl", "n1", c, {
+        ...s,
+        coordinatedAge,
+        ...patch,
+      }).buffs,
+      actor,
+    ).sources.map(({ atkPct, em }) => atkPct ?? em);
+  expect(grants(9.999)).toEqual([0.45, 180]);
+  expect(grants(10)).toEqual([0.225, 90]);
+  expect(grants(1, {}, 5)).toEqual([0.225, 90]);
+  expect(grants(1, { overloadAge: 10 })).toEqual([180]);
+  expect(grants(1, { hexerei: 0 })).toEqual([]);
+});
+
 it.each(slugs)("evaluates every catalog action for %s at C6", (slug) => {
   const adapter = characterCombatAdapter(slug)!;
   for (const action of Object.keys(adapter.actions)) preview(slug, action, 6);

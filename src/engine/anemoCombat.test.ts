@@ -239,6 +239,37 @@ it("keeps absorbed Sucrose damage separate and limits C4 reduction to the curren
   ).toBe(2);
 });
 
+it("stacks Sucrose spirits only for eligible recipients and damage kinds", () => {
+  const s = { hexerei: 1, smallAge: 14.99, burstAge: 19.99 };
+  const grant = preview("sucrose", "n1", 0, s);
+  const bonus = (kind: string, hexerei: boolean) =>
+    resolveBuffs(grant.buffs, {
+      actor: "ally",
+      active: "sucrose",
+      element: "Anemo",
+      kind,
+      hexerei,
+      time: 0,
+      hp: 1,
+    }).modifiers.extraBonus;
+  for (const kind of ["normal", "charged", "plunge", "skill", "burst"]) {
+    expect(bonus(kind, false)).toBeCloseTo(0.0571428, 7);
+    expect(bonus(kind, true)).toBeCloseTo(0.1285713, 7);
+  }
+  expect(bonus("proc", true)).toBeUndefined();
+  expect(bonus("reaction", true)).toBeUndefined();
+  const hit = (action: string, patch: object) =>
+    preview("sucrose", action, 0, { ...s, ...patch }).packets[0].totalBonus;
+  expect(hit("skill", { smallAge: -1, burstAge: 20 })).toBeCloseTo(
+    0.0571428,
+    7,
+  );
+  expect(hit("n1", { smallAge: 15, burstAge: 20 })).toBe(0);
+  expect(hit("n1", { hexerei: 0 })).toBe(0);
+  expect(hit("tick", { smallAge: 1, burstAge: 2 })).toBeCloseTo(0.0714285, 7);
+  expect(hit("tick", { smallAge: 16, burstAge: 2 })).toBeCloseTo(0.1285713, 7);
+});
+
 it.each(slugs)("evaluates every catalog action for %s at C6", (slug) => {
   const adapter = characterCombatAdapter(slug)!;
   for (const action of Object.keys(adapter.actions)) preview(slug, action, 6);

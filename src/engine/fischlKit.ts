@@ -6,6 +6,7 @@ import {
   countField,
   standardAttacks,
   talentHit,
+  within,
   type CombatAdapter,
   type Fact,
 } from "./characterCombatDefinition";
@@ -30,6 +31,9 @@ const fischlCombat: CombatAdapter = {
   fields: {
     flight: aimedFlight,
     ozAge: ageField("Age of active Oz summon"),
+    coordinatedAge: ageField(
+      "Last completed Oz coordinated attack before this action",
+    ),
     ozSnapshotAge: ageField(
       "Age of latest Oz stat capture, if different from summon",
     ),
@@ -66,6 +70,10 @@ const fischlCombat: CombatAdapter = {
     const snapshotAge = s.ozSnapshotAge >= 0 ? s.ozSnapshotAge : s.ozAge;
     if (oz && snapshotAge > s.ozAge)
       throw new RangeError("Oz cannot capture stats before he is summoned");
+    const riteScale = (time: number) =>
+      kit.has(6) && s.coordinatedAge >= 0 && within(s.coordinatedAge + time, 10)
+        ? 2
+        : 1;
     const buffs: Buff[] = [
       {
         id: "fischl-secret-rite-overload",
@@ -77,7 +85,7 @@ const fischlCombat: CombatAdapter = {
         events:
           s.hexerei && s.overloadAge >= 0 ? [{ time: -s.overloadAge }] : [],
         when: ({ actor, active }) => actor === "fischl" || actor === active,
-        effect: () => ({ stats: { atkPct: 0.225 } }),
+        effect: ({ time }) => ({ stats: { atkPct: 0.225 * riteScale(time) } }),
       },
       {
         id: "fischl-secret-rite-charged",
@@ -88,7 +96,7 @@ const fischlCombat: CombatAdapter = {
         timing: "snapshot",
         events: s.hexerei && s.chargedAge >= 0 ? [{ time: -s.chargedAge }] : [],
         when: ({ actor, active }) => actor === "fischl" || actor === active,
-        effect: () => ({ stats: { em: 90 } }),
+        effect: ({ time }) => ({ stats: { em: 90 * riteScale(time) } }),
       },
     ];
     const packets = attacks.packets(action, n, "Physical");
@@ -182,15 +190,17 @@ const fischlCombat: CombatAdapter = {
       );
     }
     if (s.hexerei) {
+      const triggered = action === "coordinated" && packets.length > 0;
+      const scale = triggered ? 2 : riteScale(0);
       facts.push(
         {
           label: "Secret Rite reaction ATK bonus",
-          value: s.overloadAge >= 0 && s.overloadAge < 10 ? 22.5 : 0,
+          value: within(s.overloadAge, 10) ? 22.5 * scale : 0,
           unit: "%",
         },
         {
           label: "Secret Rite reaction Elemental Mastery bonus",
-          value: s.chargedAge >= 0 && s.chargedAge < 10 ? 90 : 0,
+          value: within(s.chargedAge, 10) ? 90 * scale : 0,
         },
       );
     }
