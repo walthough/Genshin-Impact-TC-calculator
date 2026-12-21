@@ -19,11 +19,12 @@ const amberCombat: CombatAdapter = {
     aimed: { label: "Aimed shot" },
     full: { label: "Fully charged aimed shot" },
     bunny: { label: "Baron Bunny explosion" },
-    manual: { label: "Baron Bunny manual detonation (C2)" },
+    manual: { label: "Baron Bunny manual detonation" },
     burst: { label: "Fiery Rain" },
   },
   fields: {
     flight: aimedFlight,
+    coopShooter: countField("Another C2+ Amber triggers Bunny", 0, 1),
     weakPoint: countField("Primary arrow hits a weak point (0 or 1)", 0, 1),
     secondArrow: countField("C1 arrow hits the target (0 or 1)", 0, 1),
     secondWeakPoint: countField("C1 arrow hits a weak point (0 or 1)", 0, 1),
@@ -68,8 +69,8 @@ const amberCombat: CombatAdapter = {
       }),
     ];
     if (action === "manual") {
-      if (!kit.has(2))
-        throw new RangeError("Manual detonation requires Amber C2");
+      if (!kit.has(2) && !s.coopShooter)
+        throw new RangeError("Manual detonation requires a C2 Amber shooter");
       buffs.push(
         kit.buff(2, {
           id: "amber-manual-detonation",

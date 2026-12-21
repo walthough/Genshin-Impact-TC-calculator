@@ -48,6 +48,16 @@ describe("Amber", () => {
     ).toHaveLength(1);
   });
 
+  it("checks the shooter for detonation and the Bunny owner for C2 damage", () => {
+    const inputs = { atk: 1250, coopShooter: 1, bonus: 50 };
+    for (const owner of [0, 1, 2]) {
+      const hit = preview("amber", "manual", owner, inputs).packets[0];
+      expect(hit.base).toBeCloseTo(1540);
+      expect(hit.totalBonus).toBe(owner === 2 ? 2.5 : 0.5);
+    }
+    expect(preview("amber", "bunny", 2, inputs).packets[0].totalBonus).toBe(0.5);
+  });
+
   it("adds C2 to other DMG Bonus and snapshots prior ATK buffs at deployment", () => {
     const inputs = {
       atk: 1000,

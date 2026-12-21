@@ -10,6 +10,17 @@ import type { Kit } from "./talents";
 const kits: Kit[] = JSON.parse(catalog);
 const slugs = ["jean", "sayu", "shikanoinheizou", "sucrose"];
 
+it("keeps Jean's enemy impacts independent of attack and resistance modifiers", () => {
+  const impact = (percent: number, inputs = {}) =>
+    preview("jean", "fall", 6, { enemyHp: 84000, impact: percent, ...inputs });
+  expect(fact(impact(12.5), "Enemy fall damage")).toBe(10500);
+  const wall = impact(12.5, { bonus: 120, resistance: -30, atk: 5000 });
+  expect(fact(wall, "Enemy fall damage")).toBe(10500);
+  expect(wall.packets).toHaveLength(0);
+  expect(fact(impact(0), "Enemy fall damage")).toBe(0);
+  expect(() => impact(-1)).toThrow(RangeError);
+});
+
 function preview(
   slug: string,
   action: string,

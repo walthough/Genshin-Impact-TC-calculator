@@ -17,12 +17,20 @@ const jeanCombat: CombatAdapter = {
     ...attacks.actions,
     charged: { label: "Charged attack" },
     skill: { label: "Release Gale Blade" },
+    fall: { label: "Enemy ground or wall impact" },
     burst: { label: "Dandelion Breeze cast" },
     boundary: { label: "Dandelion Field entry or exit hit" },
     healing: { label: "Dandelion Field healing tick" },
     swirl: { label: "Jean-owned Swirl, including Dandelion self-Swirl" },
   },
   fields: {
+    enemyHp: { label: "Enemy Max HP", initial: 100000, min: 1 },
+    impact: {
+      label: "Observed impact damage (% of enemy Max HP)",
+      initial: 0,
+      min: 0,
+      max: 100,
+    },
     hold: { label: "Gale Blade hold duration (s)", initial: 0, min: 0, max: 5 },
     particleAge: ageField("Age of last particle or orb picked up by Jean"),
     fieldAge: ageField("Age of Dandelion Field"),
@@ -94,6 +102,12 @@ const jeanCombat: CombatAdapter = {
     if (action === "charged") {
       packets.push(talentHit("Charged slash", "charged", "Physical", n.param6));
       facts.push({ label: "Stamina cost", value: n.param7 });
+    }
+    if (action === "fall") {
+      facts.push({
+        label: "Enemy fall damage",
+        value: s.enemyHp * (s.impact / 100),
+      });
     }
     if (action === "skill") {
       packets.push(talentHit("Gale Blade", "skill", "Anemo", e.param1));
