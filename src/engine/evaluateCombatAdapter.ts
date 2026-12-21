@@ -173,6 +173,7 @@ export function evaluateCombatAdapter(
               critDamage: stats.critDamage,
               baseBonus: direct.baseBonus,
               reactionBonus: direct.reactionBonus,
+              elevation: direct.elevation,
             },
           });
           const totalBonus = hit.emBonus + direct.reactionBonus;
@@ -188,7 +189,7 @@ export function evaluateCombatAdapter(
             bonusMultiplier: 1 + totalBonus,
             defense: 1,
             effectiveDefReduction: 0,
-            elevationMultiplier: 1,
+            elevationMultiplier: 1 + (direct.elevation ?? 0),
             amplificationMultiplier: 1,
             reaction: undefined,
           };
