@@ -184,3 +184,11 @@ it("runs every C6 action and rejects invalid resource inputs", () => {
   }))
     expect(() => preview(slug, "burst", 6, inputs)).toThrow();
 });
+it("reduces both the bite and missiles by the connected target count", () => {
+  for (const [others, base] of [4340, 3732.4, 3124.8, 3124.8].entries()) {
+    const v = u("bite", 0, { momentum: 3, others });
+    expect(v.packets).toHaveLength(others + 1);
+    for (const hit of v.packets) expect(hit.base).toBeCloseTo(base);
+    expect(fact(v, "Puffer generated")).toBe(1);
+  }
+});

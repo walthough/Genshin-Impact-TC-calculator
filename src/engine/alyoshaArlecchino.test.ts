@@ -174,3 +174,17 @@ it("evaluates every action at C6", () => {
     for (const action of Object.keys(characterCombatAdapter(slug)!.actions))
       preview(slug, action, 6);
 });
+it("limits A4 to the first 2000 excess ATK after unlock", () => {
+  for (const [atk, res] of [
+    [999, 0],
+    [1000, 0],
+    [1100, 1],
+    [2900, 19],
+    [3000, 20],
+    [3100, 20],
+  ])
+    expect(fact(red("skill", 0, { atk }, 4), "All RES after action")).toBe(res);
+  expect(fact(red("skill", 0, { atk: 3000 }, 3), "All RES after action")).toBe(
+    0,
+  );
+});

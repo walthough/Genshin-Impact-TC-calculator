@@ -8,6 +8,8 @@ import {
   type Fact,
 } from "./characterCombatDefinition";
 const attacks = standardAttacks([[1], [2], [3, 3, 3], [4]], 9);
+// KQM Navia guide, Skill table indexed by the number that connect.
+const contactScale = [1, 1.05, 1.1, 1.15, 1.2, 1.36, 1.4, 1.6, 5 / 3, 1.9, 2];
 export default {
   stats: ["baseAtk", "atk"],
   actions: {
@@ -16,7 +18,7 @@ export default {
     finish: { label: "Finishing slash" },
     pickup: { label: "Party collects shard" },
     lunar: { label: "Lunar-Crystallize" },
-    skill: { label: "Gunbrella (all Shardshots hit)" },
+    skill: { label: "Gunbrella" },
     burst: { label: "Initial bombardment" },
     support: { label: "Cannon Fire Support hit" },
   },
@@ -24,6 +26,7 @@ export default {
     allies: countField("Pyro, Hydro, Electro or Cryo allies", 0, 3),
     stacks: countField("Crystal Shrapnel", 0, 6),
     age: { label: "Seconds since stack gain", initial: 0, min: 0 },
+    hits: countField("Shardshots hit (0 = all fired)", 0, 11),
     held: countField("Shards collected while aiming", 0, 6),
     last: ageField("Last Lunar stack"),
     blade: ageField("Previous Surging Blade"),
@@ -66,18 +69,22 @@ export default {
       );
     }
     if (skill) {
+      const fired = 5 + first * 2;
+      const hits = s.hits || fired;
+      if (hits > fired) throw new Error(`Only ${fired} Shardshots fired`);
       packets.push(
         talentHit(
           "Rosula Shardshots",
           "skill",
           "Geo",
-          e.param1 * [1.2, 1.4, 5 / 3, 2][first],
+          e.param1 * contactScale[hits - 1],
         ),
       );
       if (!within(s.blade, e.param6))
         packets.push(talentHit("Surging Blade", "skill", "Geo", e.param5));
       facts.push(
-        { label: "Shardshots fired", value: 5 + first * 2 },
+        { label: "Shardshots fired", value: fired },
+        { label: "Shardshots hit", value: hits },
         { label: "Charges", value: 2 },
         { label: "Charge cooldown", value: e.param4, unit: "s" },
         { label: "Energy restored", value: kit.has(1) ? first * 3 : 0 },

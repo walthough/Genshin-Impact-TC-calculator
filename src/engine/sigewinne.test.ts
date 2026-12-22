@@ -63,3 +63,18 @@ it("evaluates every Sigewinne action at C6", () => {
   for (const a of Object.keys(characterCombatAdapter("sigewinne")!.actions))
     p(a);
 });
+it("refunds each complete 2000 Bond and reaches A1 caps at 65000 HP", () => {
+  for (let energy = 0; energy <= 5; energy++)
+    expect(
+      fact(p("clear", 0, { cleared: energy * 2000 }), "Energy restored"),
+    ).toBe(energy);
+  for (const [hp, base, enhanced] of [
+    [31000, 80, 100],
+    [64000, 2720, 3400],
+    [65000, 2800, 3500],
+  ]) {
+    const s = { hp, rest: 0, stacks: 1 };
+    expect(fact(p("ally", 0, s), "Ally Skill additive damage")).toBe(base);
+    expect(fact(p("ally", 1, s), "Ally Skill additive damage")).toBe(enhanced);
+  }
+});

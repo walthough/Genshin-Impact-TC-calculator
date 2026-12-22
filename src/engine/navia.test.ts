@@ -56,3 +56,18 @@ it("applies C4 after bombardment", () => {
 it("evaluates every Navia action at C6", () => {
   for (const a of Object.keys(characterCombatAdapter("navia")!.actions)) p(a);
 });
+it("scales one Gunbrella packet by actual contact, retaining surplus and C2", () => {
+  const bases = [
+    3948, 4145.4, 4342.8, 4540.2, 4737.6, 5369.28, 5527.2, 6316.8, 6580, 7501.2,
+    7896,
+  ];
+  for (const [i, base] of bases.entries()) {
+    const v = p("skill", 2, { stacks: 6, hits: i + 1 });
+    expect(v.packets[0].base).toBeCloseTo(base);
+    expect(v.packets[0].bonusMultiplier).toBeCloseTo(1.45);
+    expect(v.packets[0].rate).toBeCloseTo(0.41);
+    expect(fact(v, "Shrapnel after event")).toBe(1);
+  }
+  expect(() => p("skill", 0, { hits: 6 })).toThrow("Only 5");
+  expect(fact(p("skill", 0, { held: 1 }), "Shardshots hit")).toBe(7);
+});
