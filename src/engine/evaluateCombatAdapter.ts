@@ -174,6 +174,7 @@ export function evaluateCombatAdapter(
               critDamage: stats.critDamage,
               baseBonus: direct.baseBonus,
               reactionBonus: direct.reactionBonus,
+              flat: direct.flat,
               elevation: direct.elevation,
             },
           });

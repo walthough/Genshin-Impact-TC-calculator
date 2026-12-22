@@ -25,6 +25,7 @@ export type Packet = PacketScaling & {
     event: import("./advanced").DirectEvent;
     baseBonus: number;
     reactionBonus: number;
+    flat?: number;
     elevation?: number;
   };
   label: string;
