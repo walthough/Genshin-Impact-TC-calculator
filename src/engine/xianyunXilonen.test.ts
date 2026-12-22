@@ -175,3 +175,13 @@ it("evaluates every action at C6", () => {
   for (const a of Object.keys(characterCombatAdapter("xilonen")!.actions))
     skate(a, 6, { age: a === "n4" ? 1 : -1 });
 });
+it("halves incoming poise damage only with C1 and an active sample", () => {
+  const poise = (c: number, s = {}) =>
+    fact(skate("burst", c, s), "Incoming poise damage before action");
+  expect(poise(0, team)).toBe(100);
+  expect(poise(1, team)).toBe(50);
+  expect(poise(2)).toBe(50);
+  const three = { first: 1, second: 2, third: 3 };
+  expect(poise(2, { ...three, samples: 14.99 })).toBe(50);
+  expect(poise(2, { ...three, samples: 15 })).toBe(100);
+});

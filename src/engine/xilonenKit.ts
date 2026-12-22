@@ -137,6 +137,7 @@ export default {
     const elements = new Set<string>(full ? changed : []);
     if (changed.length < 3 && (full || roller || kit.has(2)))
       elements.add("Geo");
+    const resistant = kit.has(1) && elements.size > 0;
     const electro = kit.has(2) && activate && changed.includes("Electro");
     const quota = kit.has(4) && within(s.skill, 15) ? 6 - s.used : 0;
     facts.push(
@@ -146,7 +147,12 @@ export default {
       },
       {
         label: "Interruption resistance before action",
-        value: Number(kit.has(1) && elements.size > 0),
+        value: Number(resistant),
+      },
+      {
+        label: "Incoming poise damage before action",
+        value: resistant ? 50 : 100,
+        unit: "%",
       },
       { label: "Full activation now", value: Number(activate) },
       { label: "Electro Energy restored", value: electro ? 25 : 0 },

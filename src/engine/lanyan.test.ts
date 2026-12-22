@@ -55,3 +55,13 @@ it("checks all Burst hits and expires C4 at twelve seconds", () => {
 it("evaluates every Lan Yan action at C6", () => {
   for (const a of Object.keys(characterCombatAdapter("lanyan")!.actions)) p(a);
 });
+it("distinguishes Anemo capacity and applies an observed reset only across casts", () => {
+  const s = { remaining: 20, shield: 0.5, restoreAge: 1, absorbed: 1 };
+  const value = (t = {}) =>
+    fact(p("restore", 2, { ...s, ...t }), "Anemo absorption");
+  expect(value()).toBeCloseTo(3920.3629 * 0.2);
+  expect(value({ absorbed: 0 })).toBeCloseTo(3920.3629 * 0.5);
+  expect(value({ reset: 1 })).toBeCloseTo(3920.3629 * 0.6);
+  expect(value({ reset: 1, restoreAge: 0.5 })).toBeCloseTo(3920.3629 * 0.2);
+  expect(value({ reset: 1, restoreAge: 0.1 })).toBeCloseTo(3920.3629 * 0.2);
+});

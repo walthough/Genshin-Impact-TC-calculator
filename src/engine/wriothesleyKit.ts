@@ -58,9 +58,8 @@ export default {
     const ready = a1 && (!!s.ready || (s.hpPercent < 60 && (rad || available)));
     const after =
       ready ||
-      (available &&
-        ((kit.has(1) && stance && action === "n5") ||
-          s.hpPercent - 100 * cost < 60));
+      (available && kit.has(1) && stance && action === "n5") ||
+      ((available || rad) && s.hpPercent - 100 * cost < 60);
     const charged = action === "charged",
       rebuke = charged && ready;
     const extend = rebuke && stance && kit.has(1) && !extended;
@@ -126,7 +125,10 @@ export default {
       (overflow
         ? !off
         : within(s.speed, 4) && (!within(s.team, 6) || s.speed <= s.team));
-    const team = rad || (overflow ? off : !own && within(s.team, 6));
+    // An expired, newer personal buff must not revive the replaced party buff.
+    const team =
+      rad ||
+      (overflow ? off : within(s.team, 6) && (s.speed < 0 || s.team < s.speed));
     const changed =
       cost > 0 || action === "change" || (healing > 0 && s.hpPercent < 100);
     facts.push(

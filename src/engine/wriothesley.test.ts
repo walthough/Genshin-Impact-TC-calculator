@@ -80,3 +80,22 @@ it("evaluates every wriothesley action at C6", () => {
   ))
     preview("wriothesley", action, 6);
 });
+it("checks Radiance after HP loss independently of the ordinary gain timer", () => {
+  const held = (t = {}) =>
+    fact(
+      w("n1", 0, { hpPercent: 64, last: 1, revelation: 1, field: 1, ...t }),
+      "Rebuke held after action",
+    );
+  expect(held()).toBe("Yes");
+  expect(held({ hpPercent: 64.5 })).toBe("No");
+  expect(held({ field: 0 })).toBe("No");
+  expect(held({ cost: 0 })).toBe("No");
+});
+it("does not revive an overwritten party speed bonus when personal speed expires", () => {
+  const speed = (speed: number, team: number) =>
+    fact(w("n1", 4, { speed, team }), "Self ATK speed bonus");
+  expect(speed(3.99, 5)).toBe(20);
+  expect(speed(4, 5)).toBe(0);
+  expect(speed(5, 4)).toBe(10);
+  expect(speed(-1, 6)).toBe(0);
+});

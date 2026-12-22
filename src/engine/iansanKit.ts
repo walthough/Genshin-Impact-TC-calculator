@@ -32,7 +32,21 @@ export default {
     precise: ageField("Precise Movement"),
     warm: ageField("Nightsoul Burst"),
     heal: ageField("Last healing"),
-    recovery: { label: "Movement recovery before bonuses", initial: 0, min: 0 },
+    distance: {
+      label: "Ally movement in previous second (m)",
+      initial: 0,
+      min: 0,
+    },
+    converted: {
+      label: "Converted ATK included in total ATK",
+      initial: 0,
+      min: 0,
+    },
+    recovery: {
+      label: "Observed recovery before bonuses (overrides distance)",
+      initial: 0,
+      min: 0,
+    },
     primed: countField("Enhanced A1 pending", 0, 1),
     last: ageField("Prior A1 enhancement"),
     changed: countField("Active character changed Nightsoul now", 0, 1),
@@ -89,13 +103,15 @@ export default {
     const prior = a1 && before && within(s.precise, 15);
     const enhanced =
       prior && (!!s.primed || (!!s.changed && !within(s.last, 2.8)));
-    const tick = restore && live && off && s.recovery > 0;
+    if (s.converted > s.atk) throw new Error("Converted ATK exceeds total ATK");
+    const movement = s.recovery || s.distance / 2;
+    const tick = restore && live && off && movement > 0;
     let stacks = kit.has(4) && live && !burst ? s.force : 0;
     if (ally && kit.has(4) && live && !s.spent && !stacks) stacks = 2;
     let gain = skill ? e.param2 : burst ? 15 : 0;
     if (tick) {
       gain =
-        s.recovery +
+        movement +
         (enhanced ? 4 : prior ? 1 : 0) +
         (kit.has(4) ? s.overflow / 2 : 0);
       if (stacks) {
@@ -114,7 +130,10 @@ export default {
     const atk = s.atk + (precise ? 0.2 * s.baseAtk : 0);
     const scale = (burst || live) && points > 0;
     const support = (p: number, power: number) =>
-      Math.min(q.param4, power * (p >= 42 ? q.param2 : q.param3 * p));
+      Math.min(
+        q.param4,
+        (power - s.converted) * (p >= 42 ? q.param2 : q.param3 * p),
+      );
     const heal =
       kit.talent("passive2").unlocked &&
       within(s.warm, 10) &&

@@ -26,6 +26,7 @@ export default {
     swirled: elementField("Swirl element"),
     contacts: countField("Hits per ring", 3, 3),
     shield: ageField("Shield cast"),
+    reset: countField("Replacement shield reset C2 cooldown (observed)", 0, 1),
     restoreAge: ageField("Previous C2 restoration"),
     burstAge: ageField("Burst cast"),
     castAtk: { label: "Shield cast ATK (0 uses current)", initial: 0, min: 0 },
@@ -70,14 +71,20 @@ export default {
         : within(s.shield, e.param4)
           ? (max * s.remaining) / 100
           : 0;
+      const priorShield = s.restoreAge > s.shield;
+      const cooling = within(s.restoreAge, 2) && !(s.reset && priorShield);
       const restored =
-        normal && kit.has(2) && current > 0 && !within(s.restoreAge, 2)
+        normal && kit.has(2) && current > 0 && !cooling
           ? Math.max(0, Math.min(max * 0.4, max - current))
           : 0;
       facts.push(
         { label: "Restored absorption", value: restored },
         { label: "Shield after event", value: current + restored },
         { label: "Efficient element", value: element ?? "Anemo" },
+        {
+          label: "Anemo absorption",
+          value: (current + restored) * (element ? 1 : 2.5),
+        },
         { label: "Matching absorption", value: (current + restored) * 2.5 },
       );
     }

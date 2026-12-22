@@ -83,3 +83,22 @@ it("checks C1 consumption and cooldown", () => {
 it("evaluates every Iansan action at C6", () => {
   for (const a of Object.keys(characterCombatAdapter("iansan")!.actions)) i(a);
 });
+it("uses ally movement only on a live Scale and prefers measured points", () => {
+  const s = { scale: 1, points: 38, distance: 8 };
+  const points = (t = {}) =>
+    fact(i("restore", 0, { ...s, ...t }), "Points after event");
+  expect(points()).toBe(42);
+  expect(points({ off: 0 })).toBe(38);
+  expect(points({ scale: 12 })).toBe(0);
+  expect(points({ recovery: 3 })).toBe(41);
+  expect(points({ precise: 1, primed: 1 })).toBe(46);
+  expect(() => points({ distance: -1 })).toThrow();
+});
+it("excludes converted ATK from Scale but keeps it for healing and personal damage", () => {
+  const s = { points: 42, scale: 1, converted: 200, warm: 1, distance: 2 };
+  const v = i("restore", 0, s);
+  expect(fact(v, "Scale flat ATK")).toBeCloseTo(216);
+  expect(fact(v, "Active healing")).toBe(600);
+  expect(i("n1", 0, s).packets[0].base).toBeCloseTo(469.758 * 1.216);
+  expect(() => i("burst", 0, { converted: 1001 })).toThrow();
+});
