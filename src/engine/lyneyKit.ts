@@ -72,9 +72,16 @@ export default {
       facts.push({ label: "HP consumed", value: cost * s.hp });
     }
     const created = double ? 2 : Number(prop || burst);
+    const live = [s.first, s.second].filter((age) =>
+      within(age, n.param14),
+    ).length;
     if (created)
       facts.push(
         { label: "Hats summoned", value: created },
+        {
+          label: "Live Hats replaced",
+          value: Math.max(0, live + created - cap),
+        },
         { label: "HP per Hat", value: n.param13 * s.hp },
         { label: "Hat duration", value: n.param14, unit: "s" },
         { label: "Can taunt", value: within(s.taunt, 5) ? "No" : "Yes" },
@@ -131,6 +138,16 @@ export default {
       { label: "Energy restored", value: energy },
       { label: "Hat cap", value: cap },
     );
+    if (kit.has(4))
+      facts.push({
+        label: "Pyro RES reduction remaining after action",
+        value: packets.some((p) => p.kind === "charged" && p.element === "Pyro")
+          ? 6
+          : within(s.shred, 6)
+            ? 6 - s.shred
+            : 0,
+        unit: "s",
+      });
     return {
       packets,
       facts,

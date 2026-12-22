@@ -60,3 +60,19 @@ it("evaluates every lyney action at C6", () => {
   for (const action of Object.keys(characterCombatAdapter("lyney")!.actions))
     preview("lyney", action, 6);
 });
+
+it("counts only live Hats displaced by single and double summons", () => {
+  const key = "Live Hats replaced";
+  expect(fact(l("prop", 0, { first: 3.99 }), key)).toBe(1);
+  expect(fact(l("prop", 1, { first: 3, second: 2 }), key)).toBe(2);
+  expect(fact(l("prop", 1, { first: 4, second: 2, double: 14 }), key)).toBe(0);
+  expect(fact(l("burst", 1, { first: 2, second: 1 }), key)).toBe(1);
+});
+it("refreshes C4 on the Hat hit and leaves Skill damage at prior RES", () => {
+  const key = "Pyro RES reduction remaining after action";
+  const v = l("skill", 4, { first: 2, second: 1 });
+  expect(v.packets.map((p) => p.effectiveResistance)).toEqual([0.1, 0.1, -0.1]);
+  expect(fact(v, key)).toBe(6);
+  expect(fact(l("aim", 4, { shred: 5 }), key)).toBe(1);
+  expect(fact(l("fire", 3), key)).toBeUndefined();
+});

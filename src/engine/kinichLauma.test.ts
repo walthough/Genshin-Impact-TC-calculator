@@ -177,3 +177,12 @@ it("evaluates every C6 action and rejects invalid resources", () => {
   expect(() => k("loop", 6, { points: 21 })).toThrow();
   expect(() => l("hold", 6, { dew: 1.5 })).toThrow();
 });
+
+it("grants five particles only for the first available Cannon per Blessing", () => {
+  const particles = (s = {}) =>
+    fact(k("cannon", 6, { points: 20, bounce: 1, ...s }), "Dendro particles");
+  expect(particles()).toBe(5);
+  expect(particles({ fired: 1 })).toBe(0);
+  expect(particles({ points: 19 })).toBe(0);
+  expect(particles({ skillAge: 10 })).toBe(0);
+});

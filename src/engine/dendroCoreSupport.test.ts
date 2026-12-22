@@ -312,3 +312,25 @@ it("extends C6 on overflow and caps independent EM gains", () => {
   ))
     al(action);
 });
+
+it("starts Nilou C2 after qualifying Hydro damage and refreshes independently", () => {
+  const key = "Hydro RES reduction remaining after hit";
+  const first = nilou("burst", 2, { bounty: 29.99 });
+  expect(first.packets[0].effectiveResistance).toBe(0.1);
+  expect(fact(first, key)).toBe(10);
+  expect(fact(nilou("aeon", 2, { bounty: 30, hydro: 1 }), key)).toBe(9);
+  expect(
+    fact(nilou("wheel", 2, { bounty: 1, pirouette: 1, miss: 1 }), key),
+  ).toBe(0);
+  expect(fact(nilou("burst", 1, { bounty: 1 }), key)).toBeUndefined();
+});
+it("starts Dendro reduction after Bloom or Lunar-Bloom without changing the triggering core", () => {
+  const key = "Dendro RES reduction remaining after hit";
+  const first = nilou("core", 2, { bloom: 10 });
+  expect(fact(first, "Core damage")).toBeCloseTo(2 * 1446.853458 * 0.9);
+  expect(fact(first, key)).toBe(10);
+  const lunar = nilou("lunar", 2, { hydro: 6, bloom: 4 });
+  expect(fact(lunar, key)).toBe(10);
+  expect(fact(lunar, "Hydro RES reduction remaining after hit")).toBe(4);
+  expect(lunar.packets).toHaveLength(0);
+});

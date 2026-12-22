@@ -174,3 +174,36 @@ it.each(slugs)("evaluates every catalog action for %s at C6", (slug) => {
   const adapter = characterCombatAdapter(slug)!;
   for (const action of Object.keys(adapter.actions)) preview(slug, action, 6);
 });
+
+it("uses fresh C2 protection on the meteor but not fresh Hold shred on either hit", () => {
+  const res = (action: string, c: number, inputs = {}) =>
+    preview("zhongli", action, c, inputs).packets.map(
+      (p) => p.effectiveResistance,
+    );
+  expect(res("hold", 2)).toEqual([0.1, 0.1]);
+  expect(res("burst", 1)).toEqual([0.1]);
+  expect(res("burst", 2)).toEqual([-0.1]);
+  expect(res("burst", 2, { near: 0 })).toEqual([0.1]);
+  expect(res("burst", 2, { shieldAge: 1, linger: 1 })).toEqual([-0.1]);
+});
+it("keeps observed lingering reduction separate from protection", () => {
+  const s = { shieldAge: 20, linger: 1, incoming: 1000, fortify: 4 };
+  expect(preview("zhongli", "n1", 6, s).packets[0].effectiveResistance).toBe(
+    -0.1,
+  );
+  const hit = preview("zhongli", "damage", 6, s);
+  expect(fact(hit, "C6 healing")).toBe(0);
+  expect(fact(hit, "Shield Strength before hit")).toBe(0);
+  expect(() => preview("zhongli", "hold", 0, { linger: 2 })).toThrow();
+});
+it("shares one 1.5s particle roll across both Hold hits and Stele pulses", () => {
+  const chance = (action: string, particle: number, steles = 0) =>
+    fact(
+      preview("zhongli", action, 1, { particle, steles }),
+      "Chance of one Geo particle",
+    );
+  expect(chance("hold", -1)).toBe(50);
+  expect(chance("press", 1.499)).toBe(0);
+  expect(chance("pulse", 1.5, 2)).toBe(50);
+  expect(chance("pulse", 2)).toBeUndefined();
+});

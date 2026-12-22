@@ -19,6 +19,7 @@ export default {
     burst: { label: "Lotus of Distant Waters" },
     aeon: { label: "Lingering Aeon on marked enemy" },
     core: { label: "One party Bloom" },
+    lunar: { label: "Party Lunar-Bloom hit (C2 trigger only)" },
     dendro: { label: "Party member hit by Dendro" },
   },
   fields: {
@@ -157,6 +158,27 @@ export default {
       { label: "Hydro RES reduction", value: 100 * shred(s.hydro), unit: "%" },
       { label: "Dendro RES reduction", value: 100 * shred(s.bloom), unit: "%" },
     );
+    if (kit.has(2) && a1) {
+      const remaining = (age: number, triggered: boolean) =>
+        triggered ? 10 : within(age, 10) ? 10 - age : 0;
+      facts.push(
+        {
+          label: "Hydro RES reduction remaining after hit",
+          value: remaining(
+            s.hydro,
+            !!s.valid &&
+              within(s.bounty, 30) &&
+              packets.some((p) => p.element === "Hydro"),
+          ),
+          unit: "s",
+        },
+        {
+          label: "Dendro RES reduction remaining after hit",
+          value: remaining(s.bloom, action === "core" || action === "lunar"),
+          unit: "s",
+        },
+      );
+    }
     if (action === "core") {
       const core = calculatePacket(
         "Bloom",

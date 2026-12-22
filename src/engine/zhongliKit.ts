@@ -3,6 +3,7 @@ import {
   countField,
   standardAttacks,
   talentHit,
+  within,
   type CombatAdapter,
   type Fact,
   type Packet,
@@ -24,6 +25,14 @@ export default {
     steles: countField("Existing Stone Steles", 0, 2),
     shieldAge: ageField("Age of intact Jade Shield before action"),
     near: countField("Target within shield aura (0 or 1)", 1, 1),
+    linger: countField(
+      "Prior Jade Shield shred still lingering on target (1 yes)",
+      0,
+      1,
+    ),
+    particle: ageField(
+      "Last eligible Skill particle roll, including failed rolls",
+    ),
     fortify: countField("Prior hits on this Jade Shield", 0, 5),
     incoming: { label: "Incoming damage absorbed", initial: 0, min: 0 },
     recipient: {
@@ -43,6 +52,9 @@ export default {
     if (s.steles > cap) throw RangeError("Second Stone Stele requires C1");
     const shield = s.shieldAge >= 0 && s.shieldAge < e.param7;
     const fresh = action === "hold" || (action === "burst" && kit.has(2));
+    const reduced =
+      !!s.linger ||
+      (!!s.near && (shield || (action === "burst" && kit.has(2))));
     const stacks = shield && kit.talent("passive1").unlocked ? s.fortify : 0;
     const capacity = 1.5 * (e.param5 + e.param6 * s.hp);
     facts.push(
@@ -76,6 +88,12 @@ export default {
     }
     if (action === "pulse" && s.steles)
       packets.push(talentHit("Resonance", "skill", "Geo", e.param2));
+    if (packets.some((p) => p.kind === "skill"))
+      facts.push({
+        label: "Chance of one Geo particle",
+        value: within(s.particle, 1.5) ? 0 : 50,
+        unit: "%",
+      });
     if (action === "burst") {
       packets.push(talentHit("Meteor", "burst", "Geo", q.param1));
       facts.push(
@@ -127,7 +145,7 @@ export default {
         kit.buff("combat2", {
           id: "jade-shield",
           target: "team",
-          when: () => shield && !!s.near,
+          when: () => reduced,
           effect: () => ({ modifiers: { resReduction: 0.2 } }),
         }),
       ],

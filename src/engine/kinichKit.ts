@@ -108,7 +108,7 @@ export default {
       },
       { label: "Desolation active", value: Number(desolate) },
       { label: "Hunter stacks consumed", value: cannon ? stacks : 0 },
-      { label: "First Cannon particle trigger", value: Number(first) },
+      { label: "Dendro particles", value: first ? 5 : 0 },
       { label: "Expanded Cannon area", value: Number(first && kit.has(2)) },
       {
         label: "Dendro RES reduction after hit",
