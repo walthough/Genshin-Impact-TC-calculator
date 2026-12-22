@@ -1,0 +1,149 @@
+import {
+  ageField,
+  countField,
+  standardAttacks,
+  talentHit,
+  within,
+  type CombatAdapter,
+} from "./characterCombatDefinition";
+const plain = standardAttacks(3, 6),
+  fiery = standardAttacks([[9], [10], [11]], 14);
+export default {
+  stats: ["atk", "baseAtk"],
+  actions: {
+    ...plain.actions,
+    charged: { label: "Headbutt / slam" },
+    skill: { label: "Rush" },
+    hold: { label: "Sudden Onrush" },
+    burst: { label: "Guardian Vent / Volcano Kablam" },
+    transmit: { label: "Nightsoul Transmission" },
+  },
+  fields: {
+    points: countField("Current Nightsoul", 0, 40),
+    passion: ageField("Active Fiery Passion"),
+    apex: countField("Apex Drive still open", 0, 1),
+    fromPassion: countField("Apex from enhanced plunge", 1, 1),
+    rush: ageField("Last rush"),
+    follow: countField("Follow-Up spent", 0, 1),
+    spent: countField("Rainbow Crash spent", 0, 1),
+    refine: ageField("Unspent Diligent Refinement"),
+    first: ageField("First Nightsoul Burst"),
+    second: ageField("Second Nightsoul Burst"),
+    onrush: countField("Already in Sudden Onrush", 0, 1),
+    last: ageField("Last party Transmission"),
+  },
+  evaluate(k, a, s) {
+    const n = k.talent("combat1").parameters,
+      e = k.talent("combat2").parameters,
+      q = k.talent("combat3").parameters;
+    const live = within(s.passion, 15) && s.points > 0,
+      apex = !!s.apex && (!!s.fromPassion || k.has(2)),
+      short = a === "burst" && apex,
+      kick = a === "burst" && !short;
+    const rush = a === "skill" || a === "hold",
+      transmit = a === "transmit" && !within(s.last, 10);
+    const land = a === "low" || a === "high",
+      ground = land || short,
+      enter = land && (live || k.has(2));
+    const follow = within(s.rush, e.param3) && !s.follow,
+      charged = a === "charged" || (follow && a.startsWith("n"));
+    const packets = charged
+      ? [
+          talentHit(
+            "Charged",
+            "charged",
+            "Electro",
+            live ? n.param12 : n.param4,
+          ),
+        ]
+      : (live ? fiery : plain).packets(a, n, "Electro");
+    if (rush)
+      packets.push(
+        talentHit("Rush", "skill", "Electro", live ? e.param2 : e.param1),
+      );
+    if (kick)
+      packets.push(
+        talentHit(
+          "Flying Kick",
+          "burst",
+          "Electro",
+          live ? q.param2 : q.param1,
+        ),
+      );
+    if (short)
+      packets.push(talentHit("Volcano Kablam", "plunge", "Electro", q.param5));
+    const points =
+      kick || (k.has(6) && rush && (a === "hold" || s.onrush))
+        ? e.param4
+        : live && land
+          ? 0
+          : Math.min(
+              e.param4,
+              s.points + (rush || transmit ? 20 : land ? 25 : 0),
+            );
+    const passion = kick || (land ? points === e.param4 : live);
+    const pct = k.talent("passive2").unlocked
+      ? 0.35 * [s.first, s.second].filter((x) => within(x, 12)).length
+      : 0;
+    const crash =
+      k.talent("passive1").unlocked &&
+      ((within(s.rush, 5) && !s.spent) || (short && k.has(1)));
+    const atk = s.atk + pct * s.baseAtk;
+    const flat = ground
+      ? (crash ? (live || k.has(1) ? 1.8 : 0.5) : 0) * atk +
+        (k.has(4) && within(s.refine, 15) ? Math.min(20000, 5 * atk) : 0)
+      : 0;
+    return {
+      packets,
+      facts: [
+        { label: "Nightsoul left", value: points },
+        { label: "Fiery Passion after", value: Number(passion) },
+        { label: "Extra Tap granted", value: Number(passion && !live) },
+        {
+          label: "Apex after",
+          value: Number(enter || (!rush && !short && apex)),
+        },
+        {
+          label: "Stamina cost",
+          value: charged && !follow ? (live ? n.param13 : n.param5) : 0,
+        },
+        { label: "Energy cost", value: short ? q.param6 : kick ? q.param4 : 0 },
+        {
+          label: "Energy restored",
+          value: (ground && k.has(2) ? 11.5 : 0) + (enter && k.has(6) ? 30 : 0),
+        },
+        { label: "Impact bonus", value: flat },
+        {
+          label: "Refinement granted",
+          value: Number(k.has(4) && kick && !live),
+        },
+        {
+          label: "Onrush consumption reduction",
+          value: k.has(1) ? 30 : 0,
+          unit: "%",
+        },
+        { label: "Skill recharge", value: e.param5, unit: "s" },
+        { label: "Burst cooldown", value: short ? 0 : q.param3, unit: "s" },
+      ],
+      buffs: [
+        k.buff("combat1", {
+          id: "impact",
+          target: "self",
+          effect: () => ({
+            stats: { atkPct: pct },
+            modifiers: {
+              flatBonus: flat,
+              extraBonus: k.has(4) && (short || (kick && live)) ? 1 : 0,
+            },
+          }),
+        }),
+        k.buff(6, {
+          id: "champion",
+          target: "self",
+          when: ({ kind }) => kind === "plunge" || kind === "burst",
+          effect: () => ({ stats: { critRate: 0.1, critDamage: 1 } }),
+        }),
+      ],
+    };
+  },
+} satisfies CombatAdapter;
