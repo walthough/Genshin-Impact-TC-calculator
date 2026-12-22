@@ -118,6 +118,22 @@ export function resolveKit(kit: Kit, p: Progression) {
   }
   return {
     buff,
+    boostedParameters(slot: string) {
+      const current = talent(slot);
+      const raw = active.find((t) => t.slot === slot);
+      if (!raw) throw RangeError("Unknown combat talent " + slot);
+      return Object.fromEntries(
+        Object.entries(raw.parameters).map(([key, values]) => {
+          const value =
+            values.length === 1
+              ? values[0]
+              : values[Math.min(14, current.level)];
+          if (!Number.isFinite(value))
+            throw RangeError("Missing " + current.name + " " + key);
+          return [key, value];
+        }),
+      );
+    },
     talents,
     stars,
     rank,
