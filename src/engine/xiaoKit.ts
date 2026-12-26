@@ -22,7 +22,7 @@ export default {
     burstAge: ageField("Uninterrupted Yaksha Mask"),
     skillAge: ageField("Previous Skill"),
     stacks: countField("Previous A4 stacks", 0, 3),
-    targets: countField("Distinct targets hit by plunge", 1),
+    targets: countField("Distinct targets hit on landing", 1),
     last: ageField("Last qualifying C6 plunge this Burst"),
     charges: countField("Skill charges before plunge", 0, 3),
   },
@@ -60,7 +60,9 @@ export default {
       );
     }
     if (packets[0]?.kind === "plunge") {
-      const trigger = mask && kit.has(6) && s.targets >= 2;
+      // gcsim attaches C6 to low and high landings only.
+      const trigger =
+        mask && kit.has(6) && action !== "collision" && s.targets >= 2;
       facts.push(
         {
           label: "Charges after plunge",

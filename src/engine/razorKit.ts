@@ -24,6 +24,12 @@ export default {
     homework: countField("Witch’s Homework completed (0 or 1)", 0, 1),
     hexerei: countField("Two Hexerei including awakened Razor (0 or 1)", 0, 1),
     burstAge: ageField("Uninterrupted Lightning Fang"),
+    refund: {
+      label: "Observed swap Energy (−1 for linear estimate)",
+      initial: -1,
+      min: -1,
+      max: 10,
+    },
     sigils: countField("Previous Electro Sigils", 0, 3),
     age: { label: "Sigil age (s)", initial: 0, min: 0 },
     energy: {
@@ -127,8 +133,17 @@ export default {
         { label: "Electro RES bonus", value: q.param4 * 100, unit: "%" },
         { label: "Electro-Charged damage", value: "Immune" },
       );
-    const refund =
-      action === "swap" && wolf ? 10 * (1 - s.burstAge / q.param5) : 0;
+    let refund = 0;
+    if (action === "swap" && wolf) {
+      const estimated = s.refund === -1;
+      if (!estimated && s.refund < 0)
+        throw new RangeError("Enter 0 to 10 Energy or −1 to estimate");
+      refund = estimated ? 10 * (1 - s.burstAge / q.param5) : s.refund;
+      facts.push({
+        label: "Swap refund",
+        value: estimated ? "Linear estimate" : "Entered value",
+      });
+    }
     facts.push(
       { label: "Sigils after action", value: sigils },
       {

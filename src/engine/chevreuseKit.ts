@@ -15,7 +15,8 @@ export default {
     press: { label: "Press shot" },
     hold: { label: "Aimed shot" },
     heal: { label: "Active healing tick" },
-    end: { label: "Healing effect completes" },
+    end: { label: "C6 party heal only" },
+    final: { label: "Active recipient at 12s (both heals at C6)" },
     burst: { label: "Grenade and connected shells" },
     overload: { label: "Party triggers Overloaded" },
   },
@@ -97,12 +98,17 @@ export default {
         { label: "Energy cost", value: q.param4 },
       );
     }
-    const heal = action === "heal",
-      end = action === "end";
+    const final = action === "final",
+      heal = action === "heal" || final,
+      end = action === "end" || final;
     const mult = 1 + s.healingBonus / 100;
     if (heal)
       facts.push(
-        { label: "Time since shot", value: 2 * s.tick, unit: "s" },
+        {
+          label: "Time since shot",
+          value: final ? e.param4 : 2 * s.tick,
+          unit: "s",
+        },
         { label: "Active healing", value: (s.hp * e.param5 + e.param6) * mult },
       );
     if (end)
@@ -141,7 +147,9 @@ export default {
       },
       {
         label: "Recipient Pyro and Electro bonus after event",
-        value: kit.has(6) ? 20 * Math.min(3, stacks + Number(heal || end)) : 0,
+        value: kit.has(6)
+          ? 20 * Math.min(3, stacks + Number(heal) + Number(end))
+          : 0,
         unit: "%",
       },
     );

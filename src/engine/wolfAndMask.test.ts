@@ -123,3 +123,39 @@ it.each(slugs)("evaluates every catalog action for %s at C6", (slug) => {
   const adapter = characterCombatAdapter(slug)!;
   for (const action of Object.keys(adapter.actions)) preview(slug, action, 6);
 });
+it("grants one C6 charge only on a multi-target landing during Mask", () => {
+  const s = { burstAge: 14.99, targets: 3, charges: 2 };
+  for (const action of ["collision", "low", "high"]) {
+    const v = x(action, 6, s);
+    expect(fact(v, "Charges after plunge")).toBe(
+      action === "collision" ? 2 : 3,
+    );
+    expect(fact(v, "Ignore cooldown window")).toBe(
+      action === "collision" ? 0 : 1,
+    );
+  }
+  expect(
+    fact(x("high", 6, { ...s, burstAge: 15 }), "Ignore cooldown window"),
+  ).toBe(0);
+  expect(fact(x("low", 5, s), "Ignore cooldown window")).toBe(0);
+});
+it("limits swap refunds to the active wolf and identifies estimates", () => {
+  const swap = (burstAge: number, refund = -1) =>
+    r("swap", 0, { burstAge, refund });
+  expect(fact(swap(0), "Energy returned")).toBe(10);
+  expect(fact(swap(3), "Swap refund")).toBe("Linear estimate");
+  expect(fact(swap(3, 6.5), "Energy returned")).toBe(6.5);
+  expect(fact(swap(3, 0), "Energy returned")).toBe(0);
+  expect(fact(swap(15, 10), "Energy returned")).toBe(0);
+  for (const n of [-0.5, 10.1]) expect(() => swap(1, n)).toThrow();
+});
+it("applies C4 between press damage and a single overflow strike", () => {
+  const s = { burstAge: 1, sigils: 3, hexerei: 1, overflow: 1 };
+  const v = r("tap", 6, s);
+  expect(v.packets.map((p) => p.effectiveDefReduction)).toEqual([0, 0.15]);
+  expect(v.packets[1].normal).toBeCloseTo((1500 * 0.9) / 1.85);
+  expect(fact(v, "Energy returned")).toBe(7);
+  expect(fact(v, "Sigils after action")).toBe(3);
+  for (const change of [{ burstAge: 15 }, { overflow: 0.99 }, { age: 18 }])
+    expect(fact(r("tap", 6, { ...s, ...change }), "Energy returned")).toBe(0);
+});

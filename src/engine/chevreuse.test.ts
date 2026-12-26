@@ -77,3 +77,21 @@ it("checks both free shots and the final two healing events", () => {
   ))
     c(action);
 });
+it("applies A4 before the first Overcharged Ball and refreshes without stacking", () => {
+  for (const charged of [-1, 29, 30]) {
+    const shot = c("hold", 0, { charged, ball: 1, hp: 25000 });
+    expect(shot.packets[0].base).toBeCloseTo(1125 * 2.824);
+  }
+  expect(c("hold", 0, { ball: 0 }).packets[0].base).toBeCloseTo(1728);
+});
+it("counts the sixth tick and C6 party heal separately at the same endpoint", () => {
+  const bonus = "Recipient Pyro and Electro bonus after event";
+  const active = c("final", 6, { first: 8, healingBonus: 10 });
+  expect(fact(active, "Time since shot")).toBe(12);
+  expect(fact(active, "Active healing")).toBeCloseTo(1673.58077 * 1.1);
+  expect(fact(active, "Healing per party member")).toBeCloseTo(4400);
+  expect(fact(active, bonus)).toBe(40);
+  expect(fact(c("end"), bonus)).toBe(20);
+  expect(fact(c("final", 6, { first: 2, second: 4 }), bonus)).toBe(60);
+  expect(fact(c("final", 5), bonus)).toBe(0);
+});
