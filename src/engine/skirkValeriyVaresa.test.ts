@@ -140,3 +140,24 @@ it("caps Refinement and distinguishes C6 entry from ordinary hit recovery", () =
   expect(fact(va("hold", 6), "Nightsoul left")).toBe(40);
   expect(fact(va("transmit", 0, { last: 10 }), "Nightsoul left")).toBe(20);
 });
+
+it("filters expired Rifts before Subtlety, blades and Sever", () => {
+  const ages = { rift1: 18, rift2: 14, rift3: 1 };
+  const p = sk("hold", 6, ages);
+  expect(fact(p, "Rifts absorbed")).toBe(2);
+  expect(fact(p, "Rifts left")).toBe(0);
+  expect(fact(p, "Subtlety left")).toBe(71);
+  expect(fact(p, "Sever left")).toBe(2);
+  expect(p.packets).toHaveLength(2);
+  expect(
+    fact(sk("burst", 0, { ...mode, ...ages, rift1: 17.99 }), "Rifts absorbed"),
+  ).toBe(3);
+  expect(fact(sk("charged", 0, ages), "Rifts left")).toBe(2);
+});
+it("includes nearby Rift ages in creation lockout and cap checks", () => {
+  expect(fact(sk("reaction", 0, { rift1: 2.49 }), "Rifts left")).toBe(1);
+  expect(fact(sk("reaction", 0, { rift1: 2.5, rift2: 18 }), "Rifts left")).toBe(
+    2,
+  );
+  expect(() => sk("hold", 0, { rifts: 3, rift1: 1 })).toThrow(/three/);
+});

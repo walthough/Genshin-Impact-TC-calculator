@@ -28,6 +28,8 @@ export default {
     },
     mark: ageField("Directive at absorption or event"),
     targets: countField("Nearby Directives of this age", 1),
+    otherMark: ageField("Second group at absorption"),
+    otherTargets: countField("Directives in second group", 1),
     ticks: countField("Previous ticks on target", 0, 2),
     consume: ageField("Last normal Bond consumption"),
     c2: ageField("Previous Bloodfire"),
@@ -44,14 +46,19 @@ export default {
     const skill = action === "skill",
       burst = action === "burst",
       charged = action === "charged";
-    const marked = s.targets > 0 && within(s.mark, 30),
-      absorb = marked && (charged || burst);
-    const a1 = kit.talent("passive1").unlocked,
-      due = a1 && (kit.has(2) || s.mark >= 5);
+    const a1 = kit.talent("passive1").unlocked;
+    const marked = s.targets > 0 && within(s.mark, 30);
+    // Two live groups suffice since even three fresh marks exhaust the allowance.
+    function units(age: number, count: number) {
+      if (!within(age, 30)) return 0;
+      return count * (a1 && (kit.has(2) || age >= 5) ? 2 : 1);
+    }
+    const total = units(s.mark, s.targets) + units(s.otherMark, s.otherTargets);
+    const absorb = total > 0 && (charged || burst);
     const defeat = marked && action === "defeat" && a1;
     const grant = Math.min(
       145 - s.spent,
-      defeat ? 130 : absorb ? s.targets * e.param7 * (due ? 200 : 100) : 0,
+      defeat ? 130 : absorb ? total * e.param7 * 100 : 0,
     );
     let bond = Math.min(2, (s.bond + grant) / 100),
       uses = 0;
@@ -92,7 +99,7 @@ export default {
       s.mark < e.param6 * (s.ticks + 2)
     )
       packets.push(talentHit("Directive", "skill", "Pyro", e.param3));
-    const fire = absorb && due && kit.has(2) && !within(s.c2, 10),
+    const fire = absorb && a1 && kit.has(2) && !within(s.c2, 10),
       refund = absorb && kit.has(4) && !within(s.c4, 10);
     if (fire) packets.push(talentHit("Balemoon Bloodfire", "proc", "Pyro", 9));
     if (burst) {

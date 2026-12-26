@@ -23,7 +23,10 @@ export default {
     team: countField("Only Hydro and Cryo, both present", 0, 1),
     points: countField("Current Subtlety after drain", 0, 100),
     mode: ageField("Active Seven-Phase Flash"),
-    rifts: countField("Nearby live Void Rifts", 0, 3),
+    rifts: countField("Additional live Rifts without ages", 0, 3),
+    rift1: ageField("Nearby Rift 1"),
+    rift2: ageField("Nearby Rift 2"),
+    rift3: ageField("Nearby Rift 3"),
     last: ageField("Last Rift created"),
     first: ageField("First eligible ally hit"),
     second: ageField("Second eligible ally hit"),
@@ -53,9 +56,16 @@ export default {
       stacks = k.talent("passive2").unlocked
         ? [s.first, s.second, s.third].filter((x) => within(x, 20)).length
         : 0;
+    const ages = [s.rift1, s.rift2, s.rift3].filter((age) => within(age, 18));
+    const nearby = ages.length + s.rifts;
+    if (nearby > 3) throw new RangeError("At most three live Void Rifts");
     const take =
-      a1 && (a === "hold" || ext || (live && a === "charged")) ? s.rifts : 0;
-    const create = a1 && a === "reaction" && !within(s.last, 2.5);
+      a1 && (a === "hold" || ext || (live && a === "charged")) ? nearby : 0;
+    const create =
+      a1 &&
+      a === "reaction" &&
+      !within(s.last, 2.5) &&
+      !ages.some((age) => age < 2.5);
     const sever =
       k.has(6) && a1
         ? [s.one, s.two, s.three].filter((x) => within(x, 15)).length
@@ -118,8 +128,12 @@ export default {
             ),
       },
       {
+        label: "Rifts absorbed",
+        value: take,
+      },
+      {
         label: "Rifts left",
-        value: Math.min(3, s.rifts + Number(create) - take),
+        value: Math.min(3, nearby + Number(create) - take),
       },
       {
         label: "Sever left",

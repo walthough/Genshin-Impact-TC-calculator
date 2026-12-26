@@ -192,3 +192,37 @@ it("reduces both the bite and missiles by the connected target count", () => {
     expect(fact(v, "Puffer generated")).toBe(1);
   }
 });
+
+it("processes only new observed C2 points and settles the balance at 2s", () => {
+  const ride = {
+    prior: 2,
+    picked: 2,
+    secondPickup: 1.99,
+    credited: 3,
+    released: 8,
+  };
+  const p = u("contact", 2, ride);
+  expect(fact(p, "Nightsoul")).toBe(15);
+  expect(fact(p, "C2 points pending")).toBe(4);
+  expect(fact(u("contact", 2, { ...ride, credited: 8 }), "Nightsoul")).toBe(10);
+  expect(fact(u("contact", 2, { ...ride, secondPickup: 2 }), "Nightsoul")).toBe(
+    19,
+  );
+  expect(() => u("contact", 2, { ...ride, credited: 9 })).toThrow(/decrease/);
+});
+it("tracks the second Puffer separately from immediate recovery and discards overflow", () => {
+  const ride = { prior: 2, picked: 2, secondPickup: 2, points: 59 };
+  const pickup = u("pickup", 2, { prior: 2, picked: 1 });
+  expect(fact(pickup, "Nightsoul")).toBe(30);
+  expect(fact(pickup, "C2 points pending")).toBe(12);
+  expect(fact(u("contact", 2, ride), "Nightsoul")).toBe(60);
+  expect(fact(u("contact", 2, ride), "C2 points processed this step")).toBe(12);
+  for (const p of [
+    u("end", 2, ride),
+    u("skill", 2, ride),
+    u("contact", 1, ride),
+    u("contact", 2, ride, 0),
+    u("contact", 2, { ...ride, points: 0 }),
+  ])
+    expect(fact(p, "C2 points processed this step")).toBe(0);
+});

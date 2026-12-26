@@ -22,7 +22,14 @@ export default {
     dew: countField("Verdant Dew", 0, 3),
     slither: { label: "Slither seconds", initial: 0, min: 0, max: 2.5 },
     gleam: countField("Ascendant Gleam", 0, 1),
-    seeds: countField("Seeds absorbed on release"),
+    seeds: countField("Additional live seeds without ages", 0, 5),
+    lifetime: { label: "Measured seed lifetime (s)", initial: 0, min: 0 },
+    ...Object.fromEntries(
+      veils.map((_, i) => [
+        "seed" + (i + 1),
+        ageField("Nearby seed " + (i + 1)),
+      ]),
+    ),
     ...Object.fromEntries(
       veils.map((k, i) => [k, ageField("Veil " + (i + 1))]),
     ),
@@ -48,13 +55,13 @@ export default {
       ? veils.slice(0, cap).filter((k) => within(s[k], kit.has(2) ? 14 : 9))
           .length
       : 0;
-    const gain = enabled
-      ? charged
-        ? s.seeds
-        : skill && kit.has(2)
-          ? 2
-          : 0
-      : 0;
+    const ages = [s.seed1, s.seed2, s.seed3, s.seed4, s.seed5];
+    if (!s.lifetime && ages.some((age) => age >= 0))
+      throw new RangeError("Enter a measured lifetime for timed seeds");
+    const nearby =
+      s.seeds + ages.filter((age) => within(age, s.lifetime)).length;
+    if (nearby > 5) throw new RangeError("At most five live seeds");
+    const gain = enabled ? (charged ? nearby : skill && kit.has(2) ? 2 : 0) : 0;
     const stacks = Math.min(cap, prior + gain);
     const emBonus =
       enabled && (within(s.full, 8) || (gain > 0 && stacks === cap))
@@ -123,6 +130,8 @@ export default {
               (performance ? 0 : live ? n.param11 : n.param7)
             : 0,
         },
+        { label: "Seeds absorbed", value: charged ? gain : 0 },
+        { label: "Seeds left", value: enabled && !charged ? nearby : 0 },
         { label: "Veils left", value: burst ? 0 : stacks },
         { label: "EM gain", value: emBonus },
         {

@@ -174,3 +174,32 @@ it("extends Hunter and expires reaction gains", () => {
       .base,
   ).toBeCloseTo(2100 * 2.557);
 });
+
+it("expires individual seeds independently of the conversion window", () => {
+  const seeds = {
+    dance: 15,
+    lifetime: 4,
+    seed1: 4,
+    seed2: 3.99,
+    seed3: 1,
+    first: 2,
+  };
+  const p = n("charged", 0, seeds);
+  expect(fact(p, "Seed conversion remaining")).toBe(0);
+  expect(fact(p, "Seeds absorbed")).toBe(2);
+  expect(fact(p, "Seeds left")).toBe(0);
+  expect(fact(p, "EM gain")).toBe(100);
+  expect(
+    fact(n("charged", 0, { ...seeds, dance: 5, seed2: 4 }), "EM gain"),
+  ).toBe(0);
+  expect(fact(n("n1", 0, seeds), "Seeds left")).toBe(2);
+  expect(fact(n("charged", 2, { ...seeds, gleam: 0 }), "Seeds absorbed")).toBe(
+    0,
+  );
+});
+it("requires a measured seed lifetime and respects the shared core limit", () => {
+  expect(() => n("charged", 0, { seed1: 0 })).toThrow(/lifetime/);
+  expect(() => n("charged", 0, { seeds: 5, seed1: 0, lifetime: 1 })).toThrow(
+    /five/,
+  );
+});

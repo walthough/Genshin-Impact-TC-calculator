@@ -188,3 +188,29 @@ it("limits A4 to the first 2000 excess ATK after unlock", () => {
     0,
   );
 });
+
+it("combines Directive ages before spending one allowance", () => {
+  const mixed = { mark: 4.99, otherMark: 5 };
+  expect(fact(red("charged", 0, mixed), "Bond after action")).toBe(145);
+  expect(fact(red("charged", 0, mixed, 0), "Bond after action")).toBe(130);
+  expect(
+    fact(red("charged", 0, { ...mixed, spent: 80 }), "Bond after action"),
+  ).toBe(65);
+  expect(
+    fact(
+      red("charged", 0, { mark: 30, otherMark: 29.99 }),
+      "Bond after action",
+    ),
+  ).toBe(130);
+  expect(
+    fact(red("charged", 0, { mark: 2, otherMark: 30 }), "Bond after action"),
+  ).toBe(65);
+});
+it("triggers Bloodfire and refund once, even with only the second group live", () => {
+  for (const mark of [0, 30]) {
+    const p = red("burst", 4, { mark, otherMark: 1 });
+    expect(p.packets.map((x) => x.base)).toHaveLength(2);
+    expect(fact(p, "Energy restored")).toBe(15);
+  }
+  expect(red("tick", 2, { mark: 30, otherMark: 5 }).packets).toHaveLength(0);
+});

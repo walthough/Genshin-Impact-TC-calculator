@@ -33,6 +33,9 @@ export default {
     others: countField("Other marks in range"),
     prior: countField("Prior Surging Bites this ride"),
     picked: countField("Collected Puffers", 0, 2),
+    secondPickup: ageField("Second pickup this ride"),
+    credited: countField("C2 points already processed", 0, 12),
+    released: countField("C2 points observed so far before 2s", 0, 12),
     one: ageField("First Exploit"),
     two: ageField("Second Exploit"),
     three: ageField("Third Exploit"),
@@ -51,6 +54,12 @@ export default {
     const created =
         kit.talent("passive1").unlocked && ride ? Math.min(2, s.prior) : 0,
       pick = created > s.picked && a === "pickup";
+    const recovery = kit.has(2) && created === 2 && !start && !end;
+    const pending = recovery && s.picked === 2 && s.secondPickup >= 0;
+    const released = s.secondPickup >= 2 ? 12 : s.released;
+    if (pending && released < s.credited)
+      throw new RangeError("Observed C2 points cannot decrease");
+    const grant = pending ? released - s.credited : 0;
     const stacks = kit.talent("passive2").unlocked
       ? Math.min(
           3,
@@ -102,7 +111,7 @@ export default {
             ? a === "skill"
               ? 60
               : 40
-            : Math.min(e.param5, s.points + (pick ? 20 : 0)),
+            : Math.min(e.param5, s.points + grant + (pick ? 20 : 0)),
       },
       {
         label: "Momentum",
@@ -118,6 +127,18 @@ export default {
       {
         label: "Puffer generated",
         value: Number(surge && kit.talent("passive1").unlocked && created < 2),
+      },
+      {
+        label: "C2 points pending",
+        value: pending
+          ? 12 - released
+          : recovery && pick && s.picked === 1
+            ? 12
+            : 0,
+      },
+      {
+        label: "C2 points processed this step",
+        value: grant,
       },
       {
         label: "Extra points over 2s",
