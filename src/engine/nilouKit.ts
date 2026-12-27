@@ -203,42 +203,46 @@ export default {
         },
       );
     }
-    if (action === "lunar" && s.lunarBase > 0) {
-      const hit = directDamage({
-        event: { name: "Lunar-Bloom" },
-        talent: s.lunarBase,
-        resistance: s.resistance / 100 - shred(s.bloom),
-        stats: {
-          em: s.allyEm + em,
-          baseBonus: s.lunarBaseBonus / 100,
-          flat: s.lunarFlat,
-          elevation: s.lunarElevation / 100,
-          reactionBonus: s.lunarBonus / 100,
-          critRate: s.lunarRate / 100,
-          critDamage: s.lunarCrit / 100,
-        },
-      });
-      facts.push(
-        { label: "Lunar-Bloom damage", value: hit.normal },
-        { label: "Lunar-Bloom critical damage", value: hit.critical },
-        { label: "Lunar-Bloom average damage", value: hit.average, damage: { type: "Lunar-Bloom", owner: "recipient" } },
-      );
-    }
-    if (action === "core") {
-      const core = calculatePacket(
-        "Bloom",
-        {
-          id: s.ally ? "ally" : "nilou",
-          level: s.ally ? s.allyLevel : s.level,
-          em: (s.ally ? s.allyEm : s.em) + em,
-          bonuses: { Bloom: bonus + s.extra / 100 },
-        },
-        { Dendro: s.resistance / 100 - shred(s.bloom) },
-      );
-      facts.push({ label: "Core damage", value: core.average, damage: { type: "Bloom", owner: s.ally ? "recipient" : "self" } });
-    }
     return {
       facts,
+      standaloneReactionFacts: (reactionBonus) => {
+        const reactionFacts: Fact[] = [];
+        if (action === "lunar" && s.lunarBase > 0) {
+          const hit = directDamage({
+            event: { name: "Lunar-Bloom" },
+            talent: s.lunarBase,
+            resistance: s.resistance / 100 - shred(s.bloom),
+            stats: {
+              em: s.allyEm + em,
+              baseBonus: s.lunarBaseBonus / 100,
+              flat: s.lunarFlat,
+              elevation: s.lunarElevation / 100,
+              reactionBonus: s.lunarBonus / 100 + reactionBonus("recipient", "Dendro", "Lunar-Bloom"),
+              critRate: s.lunarRate / 100,
+              critDamage: s.lunarCrit / 100,
+            },
+          });
+          reactionFacts.push(
+            { label: "Lunar-Bloom damage", value: hit.normal },
+            { label: "Lunar-Bloom critical damage", value: hit.critical },
+            { label: "Lunar-Bloom average damage", value: hit.average, damage: { type: "Lunar-Bloom", owner: "recipient" } },
+          );
+        }
+        if (action === "core") {
+          const core = calculatePacket(
+            "Bloom",
+            {
+              id: s.ally ? "ally" : "nilou",
+              level: s.ally ? s.allyLevel : s.level,
+              em: (s.ally ? s.allyEm : s.em) + em,
+              bonuses: { Bloom: bonus + s.extra / 100 + reactionBonus(s.ally ? "recipient" : "self", "Dendro", "Bloom") },
+            },
+            { Dendro: s.resistance / 100 - shred(s.bloom) },
+          );
+          reactionFacts.push({ label: "Core damage", value: core.average, damage: { type: "Bloom", owner: s.ally ? "recipient" : "self" } });
+        }
+        return reactionFacts;
+      },
       packets,
       buffs: [
         kit.buff("passive1", {

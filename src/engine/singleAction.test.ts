@@ -210,3 +210,64 @@ it("counts each selected reaction once with its own owner and target", () => {
   expect(hu.events.map((e) => e.type)).toEqual(["hit", "Overloaded"]);
   expect(hu.combinedAverage).toBeCloseTo(hu.average + hu.packet!.average);
 });
+
+it("adds live Aino bonuses once for the standalone reaction owner", () => {
+  const grant = preview("aino", "burst", 6, { other: 1 }, 6, { time: 4 })
+    .buffs.find((buff) => buff.id === "invention")!;
+  const stacking: Buff = {
+    ...grant,
+    id: "stacking",
+    recipient: "baizhu",
+    maxStacks: 2,
+    events: [{ time: 0 }, { time: 1 }],
+    effect: ({ stacks }) => ({
+      directBonuses: { "Lunar-Bloom": 0.05 * stacks },
+    }),
+  };
+  const hit = (time: number, active: string, buffs: Buff[] = [grant]) =>
+    preview("baizhu", "lunar", 0, {
+      hp: 50000, favor: 1, ownerRate: 0, ownerBonus: 20,
+    }, 6, { time, active, recipient: "baizhu", buffs });
+  const base = 1000 * 0.9;
+  for (const [result, bonus] of [
+    [hit(18.999, "baizhu"), 0.35],
+    [hit(18.999, "baizhu", [grant, stacking]), 0.45],
+    [hit(18.999, "aino"), 0],
+    [hit(19, "baizhu"), 0],
+    [hit(18.999, "baizhu", []), 0],
+  ] as const) {
+    const expected = base * (1 + 0.35 + 0.20 + bonus);
+    expect(result.events).toEqual([
+      { owner: "baizhu", target: "enemy", type: "Lunar-Bloom", expected: expect.closeTo(expected) },
+    ]);
+    expect(result.reactionAverage).toBeCloseTo(expected);
+    expect(result.facts.find((fact) => fact.label === "Reaction damage before CRIT")?.value)
+      .toBeCloseTo(expected);
+  }
+
+  const row = { time: 5, active: "lauma", recipient: "lauma", buffs: [grant] };
+  expect(preview("nahida", "Bloom", 0, { ownerBonus: 10 }, 6, row).reactionAverage)
+    .toBeCloseTo(2 * 1446.853458 * 0.9 * 1.45);
+  expect(preview("nilou", "lunar", 0, { lunarBase: 1000, lunarRate: 0, lunarBonus: 10 }, 6, row).reactionAverage)
+    .toBeCloseTo(1000 * 0.9 * 1.45);
+});
+
+it("resolves standalone Bloom and Shatter bonuses by owner and damage element", () => {
+  const grant: Buff = {
+    ...rule,
+    target: "active",
+    element: "Dendro",
+    effect: () => ({ reactionBonuses: { Bloom: 0.25 } }),
+  };
+  const core = preview("kaveh", "core", 0, { ally: 1 }, 6, {
+    recipient: "lauma", active: "lauma", buffs: [grant],
+  });
+  const unbuffed = preview("kaveh", "core", 0, { ally: 1 }, 6);
+  expect(core.reactionAverage - unbuffed.reactionAverage)
+    .toBeCloseTo(2 * 1446.853458 * 0.9 * 0.25);
+
+  const shatter = preview("freminet", "shatter", 0, {}, 6, {
+    buffs: [{ ...grant, element: "Physical", effect: () => ({ reactionBonuses: { Shatter: 0.25 } }) }],
+  });
+  expect(shatter.reactionAverage).toBeCloseTo(3 * 1446.853458 * 0.9 * 1.25);
+});

@@ -123,7 +123,6 @@ export default {
       kit.talent("passive2").unlocked && (release || within(s.favor, 6))
         ? Math.min(s.hp / 1000, 50)
         : 0;
-    facts.push(...recipientDamage(s, action, false, units));
     const share = within(age, 15) && kit.has(4) ? 80 : 0;
     facts.push(
       { label: "Party EM bonus", value: share },
@@ -136,6 +135,7 @@ export default {
       { label: "Aggravate and Spread bonus", value: 0.8 * units, unit: "%" },
     );
     return {
+      standaloneReactionFacts: recipientDamage(s, action, false, units),
       packets,
       facts,
       buffs: [

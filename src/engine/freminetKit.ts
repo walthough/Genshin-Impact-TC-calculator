@@ -130,16 +130,6 @@ export default {
       kit.has(6) ? 3 : kit.has(4) ? 2 : 0,
       stacks + Number(reaction && !within(s.last, 0.3)),
     );
-    if (action === "shatter")
-      facts.push({
-        label: "Shatter damage",
-        damage: { type: "Shatter", owner: "self" },
-        value: calculatePacket(
-          "Shatter",
-          { id: "freminet", level: s.level, em: s.em },
-          { Physical: s.resistance / 100 },
-        ).normal,
-      });
     facts.push(
       {
         label: "Pressure after action",
@@ -172,6 +162,23 @@ export default {
     return {
       packets,
       facts,
+      standaloneReactionFacts: (reactionBonus) => {
+        if (action !== "shatter") return [];
+        return [{
+          label: "Shatter damage",
+          damage: { type: "Shatter", owner: "self" },
+          value: calculatePacket(
+            "Shatter",
+            {
+              id: "freminet",
+              level: s.level,
+              em: s.em,
+              bonuses: { Shatter: reactionBonus("self", "Physical", "Shatter") },
+            },
+            { Physical: s.resistance / 100 },
+          ).normal,
+        }];
+      },
       buffs: [
         kit.buff("passive2", {
           id: "saturation",

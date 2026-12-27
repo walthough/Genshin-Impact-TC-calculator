@@ -51,7 +51,8 @@ export function evaluateCombatAdapter(
   const {
     packets,
     buffs: local = [],
-    facts = [],
+    facts: adapterFacts = [],
+    standaloneReactionFacts,
     swirl,
     swirlFlat,
     swirlCrit,
@@ -79,6 +80,26 @@ export function evaluateCombatAdapter(
   const rules = [...buffs, ...(row.buffs ?? [])];
   const target = row.target ?? "enemy";
   const events: DamageEvent[] = [];
+  const facts = [...adapterFacts, ...(standaloneReactionFacts?.(
+    (owner, element, reaction) => {
+      if (!row.buffs?.length) return 0;
+      const actor = owner === "self" ? data.slug : (row.recipient ?? "recipient");
+      const event = {
+        ...context,
+        actor,
+        actorElement: actor === data.slug ? data.element : undefined,
+        hexerei: actor === data.slug ? context.hexerei : undefined,
+        element,
+        kind: "reaction",
+      };
+      const resolved = resolveBuffs(
+        row.buffs,
+        event,
+        row.cast ? { ...event, ...row.cast } : undefined,
+      );
+      return ({ ...resolved.reactionBonuses, ...resolved.directBonuses })[reaction] ?? 0;
+    },
+  ) ?? [])];
   for (const fact of facts) {
     if (!fact.damage) continue;
     const { owner, type } = fact.damage;

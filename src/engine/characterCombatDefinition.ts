@@ -61,6 +61,14 @@ export const combatStats = {
   healingBonus: { label: "Healing Bonus (%)", initial: 0, min: 0 },
 } satisfies Record<string, Field>;
 
+export type StandaloneReactionFacts = (
+  reactionBonus: (
+    owner: "self" | "recipient",
+    element: Element,
+    reaction: import("./reactionData").Transformative | import("./advanced").DirectEvent["name"],
+  ) => number,
+) => Fact[];
+
 type CombatAction = { label: string };
 export type Fact = {
   label: string;
@@ -90,6 +98,7 @@ export interface CombatAdapter {
     packets: Packet[];
     buffs?: Buff[];
     facts?: Fact[];
+    standaloneReactionFacts?: StandaloneReactionFacts;
     swirl?: AbsorbableElement;
     swirlFlat?: number;
     swirlCrit?: { rate: number; damage: number };

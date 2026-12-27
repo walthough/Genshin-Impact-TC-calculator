@@ -125,22 +125,24 @@ export default {
             ? 3 * em * (1 + s.healingBonus / 100 + (c1 ? 0.25 : 0))
             : 0,
       });
-    if (action === "core") {
-      const result = calculatePacket(
-        "Bloom",
-        {
-          id: s.ally ? "ally" : "kaveh",
-          level: s.ally ? s.allyLevel : s.level,
-          em: s.ally ? s.allyEm : em,
-          bonuses: { Bloom: party + (s.ally ? 0 : own) + s.extra / 100 },
-        },
-        { Dendro: s.resistance / 100 },
-      );
-      facts.push({ label: "Core damage", value: result.average, damage: { type: "Bloom", owner: s.ally ? "recipient" : "self" } });
-    }
     return {
       packets,
       facts,
+      standaloneReactionFacts: (reactionBonus) => {
+        if (action !== "core") return [];
+        const owner = s.ally ? "recipient" : "self";
+        const result = calculatePacket(
+          "Bloom",
+          {
+            id: s.ally ? "ally" : "kaveh",
+            level: s.ally ? s.allyLevel : s.level,
+            em: s.ally ? s.allyEm : em,
+            bonuses: { Bloom: party + (s.ally ? 0 : own) + s.extra / 100 + reactionBonus(owner, "Dendro", "Bloom") },
+          },
+          { Dendro: s.resistance / 100 },
+        );
+        return [{ label: "Core damage", value: result.average, damage: { type: "Bloom", owner } }];
+      },
       buffs: [
         kit.buff("passive2", {
           id: "craft",

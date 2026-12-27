@@ -106,7 +106,6 @@ export default {
       { label: "Lunar-Bloom CRIT Rate bonus", value: crit ? 10 : 0, unit: "%" },
       { label: "Lunar-Bloom CRIT DMG bonus", value: crit ? 20 : 0, unit: "%" },
     ];
-    facts.push(...recipientDamage(s, action, crit, 0));
     const packets = attacks.packets(action, n, "Dendro");
     if (action === "charged") {
       packets.push(talentHit("Charged", "charged", "Dendro", n.param5));
@@ -154,6 +153,7 @@ export default {
         additionalScaling: [{ stat: "em", coefficient: karma ? e.param4 : 4 }],
       });
     return {
+      standaloneReactionFacts: recipientDamage(s, action, crit, 0),
       packets,
       facts,
       onField,
