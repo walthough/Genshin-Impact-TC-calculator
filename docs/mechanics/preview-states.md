@@ -1,0 +1,10 @@
+# Manual combat states in 7.2
+
+The selected combat preview uses the local English talent and constellation descriptions. Ages exclude time after an early exit. Clear the age to −1 when a stance ends. Interruption resistance indicates eligibility only, with no numerical poise assumption.
+
+- Hydro Traveler C4 creates an Aegis on tap or hold start. On a Dewdrop hit outside the two-second cooldown, enter whether the shield survived. The [full C4 text](https://www.prydwen.gg/genshin-impact/characters/traveler-hydro) explicitly redeploys a missing shield. Both outcomes restore full capacity and share the same timer. Droplets have a separate clock.
+- Kokomi C6 uses the previous qualifying heal for the current hit. After Garment healing, a recipient at or above 80% refreshes the four-second window. Otherwise the previous timer continues.
+- Sethos uses the same contact count per piercing projectile, including both Dusk Bolts of the second attack. Damage is per target. Zero contacts miss, and two or more trigger C4 after the hit. Mixed contact counts across the two bolts are outside this preview.
+- Xilonen C2 shows bonuses by recipient element before the action, once per active element. Electro restoration and cooldown reduction remain activation events.
+- Sigewinne’s rescue checks the active character at the observed HP drop. Enter that character’s Max HP, HP percentage, underwater state and time since rescue. Results show the new base heal over 2.5 seconds before modifiers or overheal, the new 10-second resistance penalty and remaining cooldown. No tick schedule or prior recipient is inferred. For [Bubblebalm](https://keqingmains.com/q/sigewinne-quickguide/), mark a susceptible weaker enemy. A connecting positive tier traps it until the next bounce, including C1 delayed shrink.
+- Yanfei C1 counts existing seals during charged release only. Garment, Wolf Within, Armed for Action and Chilling Penalty use their existing stance windows. Varesa uses observed Onrush movement and Apex Drive state, including the C2 increase. Follow-Up uses the five-second unspent window before the action.

@@ -10,6 +10,7 @@ import {
   type Fact,
 } from "./characterCombatDefinition";
 const attacks = physicalAttacks([[1], [2, 3], [4]], 7, [5]);
+const mix = { Pyro: 0.45, Hydro: 0.45, Cryo: 0.6, Geo: 0.5 };
 export default {
   stats: ["atk", "def", "baseDef", "healingBonus"],
   actions: {
@@ -138,6 +139,20 @@ export default {
     const elements = new Set<string>(full ? changed : []);
     if (changed.length < 3 && (full || roller || kit.has(2)))
       elements.add("Geo");
+    if (kit.has(2)) {
+      for (const [element, stat] of [
+        ["Pyro", "ATK"],
+        ["Hydro", "Max HP"],
+        ["Cryo", "CRIT DMG"],
+        ["Geo", "DMG"],
+      ] as const)
+        if (elements.has(element))
+          facts.push({
+            label: `C2 ${element} characters · ${stat} bonus before action`,
+            value: mix[element] * 100,
+            unit: "%",
+          });
+    }
     const resistant = kit.has(1) && elements.size > 0;
     const electro = kit.has(2) && activate && changed.includes("Electro");
     const quota = kit.has(4) && within(s.skill, 15) ? 6 - s.used : 0;
@@ -238,13 +253,13 @@ export default {
           effect: (c) => {
             switch (c.actorElement) {
               case "Geo":
-                return { modifiers: { extraBonus: 0.5 } };
+                return { modifiers: { extraBonus: mix.Geo } };
               case "Cryo":
-                return { stats: { critDamage: 0.6 } };
+                return { stats: { critDamage: mix.Cryo } };
               case "Hydro":
-                return { stats: { hpPct: 0.45 } };
+                return { stats: { hpPct: mix.Hydro } };
               case "Pyro":
-                return { stats: { atkPct: 0.45 } };
+                return { stats: { atkPct: mix.Pyro } };
               default:
                 return {};
             }

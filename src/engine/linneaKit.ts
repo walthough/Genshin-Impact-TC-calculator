@@ -145,7 +145,7 @@ export default {
         { label: "Hydro and Geo CRIT DMG bonus", value: 100 * crit, unit: "%" },
         {
           label: "Active DEF bonus",
-          value: (defense * 100) / (onField ? 2 : 1),
+          value: defense * 100,
           unit: "%",
         },
         {

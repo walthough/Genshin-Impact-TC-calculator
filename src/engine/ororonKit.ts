@@ -14,6 +14,9 @@ export default {
   stats: ["atk", "baseAtk"],
   actions: {
     ...attacks.actions,
+    jump: { label: "Hold jump" },
+    swap: { label: "Nightsoul Transmission" },
+    airAim: { label: "Enter airborne Aiming Mode" },
     aim: { label: "Aimed shot" },
     charged: { label: "Electro arrow" },
     skill: { label: "Spirit Orb" },
@@ -27,6 +30,23 @@ export default {
   },
   fields: {
     flight: aimedFlight,
+    area: countField("In Natlan Phlogiston area", 0, 1),
+    airborne: countField("Currently airborne", 0, 1),
+    transmission: ageField("Last party Transmission"),
+    mavuika: countField("Mavuika party cooldown reduction", 0, 1),
+    phlogiston: { label: "Available Phlogiston", initial: 0, min: 0 },
+    stamina: { label: "Available Stamina", initial: 75, min: 0 },
+    aimFuel: {
+      label: "Observed airborne aim Phlogiston spent",
+      initial: 0,
+      min: 0,
+    },
+    aimStamina: {
+      label: "Observed airborne aim Stamina spent",
+      initial: 0,
+      min: 0,
+    },
+    emptyStack: countField("Observed C6 stack on targetless Burst", 0, 1),
     weakPoint: countField("Arrow weak point", 0, 1),
     targets: countField("Available targets", 1),
     points: countField("Prior Nightsoul points", 0, 80),
@@ -74,6 +94,43 @@ export default {
     const proc =
       a1 && trigger && s.targets > 0 && before >= 10 && !within(s.last, 1.8);
     const extra = a1 && burst && kit.has(6);
+    const stackGain = proc || (extra && (s.targets > 0 || !!s.emptyStack));
+    if (action === "swap") {
+      const cd = s.mavuika ? 8 : 10;
+      const remaining = within(s.transmission, cd) ? cd - s.transmission : 0;
+      const leap = s.area && s.airborne && !remaining;
+      facts.push(
+        { label: "Transmission leap", value: leap ? "Yes" : "No" },
+        {
+          label: "Party Transmission cooldown remaining",
+          value: leap ? cd : remaining,
+          unit: "s",
+        },
+      );
+    }
+    if (action === "jump" || action === "airAim") {
+      const aiming = action === "airAim";
+      const high = s.area && s.phlogiston >= 5;
+      if (aiming && (!s.airborne || (!s.aimFuel && !s.aimStamina)))
+        facts.push({
+          label: "Airborne aim",
+          value: !s.airborne
+            ? "Requires being airborne"
+            : "Enter observed expenditure",
+        });
+      else {
+        if (!aiming && s.area && s.phlogiston > 0 && !high)
+          throw new RangeError("Jump with partial Phlogiston is unverified");
+        const fuel = aiming ? s.aimFuel : high ? 5 : 0;
+        const stamina = aiming ? s.aimStamina : high ? 0 : 75;
+        if (fuel > (s.area ? s.phlogiston : 0) || stamina > s.stamina)
+          throw new RangeError("Insufficient available Phlogiston or Stamina");
+        facts.push(
+          { label: "Phlogiston spent", value: fuel },
+          { label: "Stamina spent", value: stamina },
+        );
+      }
+    }
     const points = a1
       ? Math.min(
           80,
@@ -165,7 +222,7 @@ export default {
       },
       {
         label: "Active ATK after action",
-        value: 10 * Math.min(3, stacks + Number(kit.has(6) && (proc || extra))),
+        value: 10 * Math.min(3, stacks + Number(kit.has(6) && stackGain)),
         unit: "%",
       },
     );

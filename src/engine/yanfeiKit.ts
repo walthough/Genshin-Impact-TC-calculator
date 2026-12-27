@@ -59,6 +59,10 @@ export default {
           label: "Stamina cost",
           value: n.param14 * (1 - seals * (n.param15 + (kit.has(1) ? 0.1 : 0))),
         },
+        {
+          label: "Interruption resistance seals during release",
+          value: kit.has(1) ? seals : 0,
+        },
         { label: "Seals consumed", value: seals },
       );
       next = 0;

@@ -36,7 +36,7 @@ export default {
       max: 100,
       step: 1,
     },
-    allyEm: countField("Teammate EM at creation"),
+    allyEm: { label: "Teammate EM at creation", initial: 0, min: 0 },
     extra: { label: "Other core DMG bonus (%)", initial: 0, min: 0 },
   },
   evaluate(kit, action, s) {

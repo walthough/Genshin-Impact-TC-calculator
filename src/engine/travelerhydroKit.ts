@@ -32,6 +32,7 @@ export default {
     lastThorn: ageField("Last Spiritbreath Thorn"),
     generated: countField("Droplets generated this cast", 0, 4),
     lastDrop: ageField("Last Droplet created"),
+    intact: countField("Aegis still protecting Traveler before Dewdrop", 1, 1),
     lastRestore: ageField("Last Aegis restoration"),
     allyHp: { label: "Lowest HP% ally Max HP", initial: 16000, min: 1 },
   },
@@ -52,6 +53,11 @@ export default {
       action === "tap" ||
       (action === "dew" && (s.lastRestore < 0 || s.lastRestore >= 2))
     ) {
+      if (action === "dew" && kit.has(4))
+        facts.push({
+          label: "Aegis after Dewdrop",
+          value: s.intact ? "Restored" : "Redeployed",
+        });
       const shield = kit.has(4) ? 0.1 * hp : 0;
       facts.push(
         { label: "New Aegis", value: shield },

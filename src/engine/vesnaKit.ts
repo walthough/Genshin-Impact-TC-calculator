@@ -114,6 +114,10 @@ export default {
     const gain = burst ? 4 : pinion ? (a === "charged" ? 2 : 1) : 0;
     facts.push(
       {
+        label: "Interruption resistance after action",
+        value: Number(cast || (live && !exit)),
+      },
+      {
         label: "Next Sword level",
         value: cast ? 1 : live && !exit ? Math.min(3, level + Number(sword)) : 0,
       },

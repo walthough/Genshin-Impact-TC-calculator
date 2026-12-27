@@ -26,7 +26,11 @@ export default {
     allies: countField("Pyro, Hydro, Electro or Cryo allies", 0, 3),
     stacks: countField("Crystal Shrapnel", 0, 6),
     age: { label: "Seconds since stack gain", initial: 0, min: 0 },
-    hits: countField("Shardshots hit (0 = all fired)", 0, 11),
+    hits: {
+      ...countField("Shardshots hit (−1 = miss, 0 = all fired)", 0, 11),
+      min: -1,
+    },
+    bladeMiss: countField("Surging Blade misses (1 yes)", 0, 1),
     held: countField("Shards collected while aiming", 0, 6),
     last: ageField("Last Lunar stack"),
     blade: ageField("Previous Surging Blade"),
@@ -45,7 +49,9 @@ export default {
       facts: Fact[] = [];
     const skill = action === "skill",
       burst = action === "burst",
-      cannon = action === "support" || (skill && kit.has(2) && !s.defer);
+      cannon =
+        action === "support" ||
+        (skill && s.hits !== -1 && kit.has(2) && !s.defer);
     const prior = within(s.age, e.param3) ? s.stacks : 0;
     const used = skill ? Math.min(6, prior + s.held) : 0;
     const first = Math.min(3, used),
@@ -71,17 +77,18 @@ export default {
     }
     if (skill) {
       const fired = 5 + first * 2;
-      const hits = s.hits || fired;
+      const hits = s.hits === -1 ? 0 : s.hits || fired;
       if (hits > fired) throw new Error(`Only ${fired} Shardshots fired`);
-      packets.push(
-        talentHit(
-          "Rosula Shardshots",
-          "skill",
-          "Geo",
-          e.param1 * contactScale[hits - 1],
-        ),
-      );
-      if (!within(s.blade, e.param6))
+      if (hits)
+        packets.push(
+          talentHit(
+            "Rosula Shardshots",
+            "skill",
+            "Geo",
+            e.param1 * contactScale[hits - 1],
+          ),
+        );
+      if (!s.bladeMiss && !within(s.blade, e.param6))
         packets.push(talentHit("Surging Blade", "skill", "Geo", e.param5));
       facts.push(
         { label: "Shardshots fired", value: fired },
@@ -141,7 +148,7 @@ export default {
         kit.buff("combat2", {
           id: "gunbrella",
           target: "self",
-          when: (c) => c.kind === "skill" && c.kindIndex === 0,
+          when: (c) => s.hits !== -1 && c.kind === "skill" && c.kindIndex === 0,
           effect: () => ({
             modifiers: { extraBonus: extra * e.param2 },
             stats: {

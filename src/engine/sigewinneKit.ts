@@ -23,6 +23,7 @@ export default {
     wave: { label: "One Burst wave" },
     drop: { label: "Collect one droplet" },
     clear: { label: "Clear own Bond" },
+    rescue: { label: "Check active character for underwater rescue" },
     ally: { label: "Another character deals Skill damage" },
   },
   fields: {
@@ -30,6 +31,16 @@ export default {
     weakPoint: countField("Arrow weak point", 0, 1),
     tier: countField("Initial Hold tiers", 0, 2),
     index: { label: "Bounce number", initial: 1, min: 1, max: 8, step: 1 },
+    weakEnemy: countField("Weaker target susceptible to imprisonment", 0, 1),
+    underwater: countField("Active character underwater", 0, 1),
+    activeMax: { label: "Active character Max HP", initial: 20000, min: 1 },
+    activePercent: {
+      label: "Active character HP (%)",
+      initial: 100,
+      min: 0,
+      max: 100,
+    },
+    lastRescue: ageField("Last rescue trigger in party"),
     enemy: countField("Bounce connects", 1, 1),
     blade: ageField("Previous Blade"),
     rest: ageField("Skill cast"),
@@ -74,6 +85,37 @@ export default {
         { label: "Bounces", value: max },
         { label: "Cooldown", value: e.param9, unit: "s" },
       );
+    if (action === "rescue") {
+      const trigger =
+        !!s.underwater && s.activePercent < 50 && !within(s.lastRescue, 20);
+      facts.push(
+        { label: "Rescue triggered", value: Number(trigger) },
+        {
+          label: "Active character base healing",
+          value: trigger ? s.activeMax / 2 : 0,
+        },
+        { label: "Healing duration", value: trigger ? 2.5 : 0, unit: "s" },
+        {
+          label: "Active character all Elemental and Physical RES change",
+          value: trigger ? -10 : 0,
+          unit: "%",
+        },
+        {
+          label: "New RES penalty duration",
+          value: trigger ? 10 : 0,
+          unit: "s",
+        },
+        {
+          label: "Rescue cooldown remaining",
+          value: trigger
+            ? 20
+            : within(s.lastRescue, 20)
+              ? 20 - s.lastRescue
+              : 0,
+          unit: "s",
+        },
+      );
+    }
     if (bounce) {
       if (s.index > max) throw new Error("Bubblebalm already expired");
       const tier = Math.max(0, s.tier - Math.max(0, s.index - (c1 ? 4 : 1)));
@@ -94,6 +136,10 @@ export default {
           ? Math.min(0.3, s.partyBond * 0.00003)
           : 0);
       facts.push(
+        {
+          label: "Target imprisoned until next bounce",
+          value: Number(!!s.enemy && !!s.weakEnemy && tier > 0),
+        },
         { label: "Tier on impact", value: tier },
         {
           label: "Other member healing",

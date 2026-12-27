@@ -130,7 +130,7 @@ it("limits Song of Pearls to normals and charged attacks and keeps the fish sepa
   const charged = k("charged", 6, { ...s, lastHeal: 3, highest: 79 });
   expect(charged.packets[0].normal).toBeCloseTo((1483.2 + 2894) * 1.4 * 0.45);
   expect(fact(charged, "Energy restored")).toBe(0);
-  expect(fact(charged, "C6 duration after healing")).toBe(0);
+  expect(fact(charged, "C6 duration after healing")).toBe(1);
   expect(k("n3", 6, { burstAge: 10 }).packets).toHaveLength(1);
 });
 it.each(slugs)("evaluates every catalog action for %s at C6", (slug) => {

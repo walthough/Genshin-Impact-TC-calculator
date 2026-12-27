@@ -145,6 +145,10 @@ export default {
       });
     }
     facts.push(
+      {
+        label: "Interruption resistance after action",
+        value: Number(wolf && action !== "swap"),
+      },
       { label: "Sigils after action", value: sigils },
       {
         label: "Energy returned",

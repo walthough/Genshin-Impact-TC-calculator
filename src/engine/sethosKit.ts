@@ -32,7 +32,7 @@ export default {
     stack1: ageField("First C2 trigger"),
     stack2: ageField("Second C2 trigger"),
     multi: ageField("Prior C4 multi-target hit"),
-    targets: countField("Targets struck by one piercing shot", 1),
+    targets: countField("Targets per Shadowpiercing Shot or Dusk Bolt", 1),
     refund: ageField("Last C6 refund"),
   },
   evaluate(kit, action, s) {
@@ -44,6 +44,7 @@ export default {
     const active = within(s.burstAge, q.param2);
     const packets = attacks.packets(action, n, "Physical");
     const dusk = active && packets[0]?.kind === "normal";
+    if (dusk && !s.targets) packets.length = 0;
     if (dusk)
       for (const p of packets) {
         p.kind = "charged";

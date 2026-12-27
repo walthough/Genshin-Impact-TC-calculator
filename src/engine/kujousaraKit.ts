@@ -25,6 +25,7 @@ const kujouSaraCombat: CombatAdapter = {
   },
   fields: {
     flight: aimedFlight,
+    skillAge: ageField("Latest Skill cast, including spent Cover"),
     coverAge: ageField("Age of unspent Crowfeather Cover state"),
     buffAge: ageField("Age of last successful Tengu Juurai buff for recipient"),
     ambushCastAge: {
@@ -101,6 +102,7 @@ const kujouSaraCombat: CombatAdapter = {
         },
       );
     }
+    const skillAge = s.skillAge >= 0 ? s.skillAge : s.coverAge;
     if (action === "skill") {
       facts.push(
         { label: "Crowfeather Cover duration", value: 18, unit: "s" },
@@ -110,12 +112,12 @@ const kujouSaraCombat: CombatAdapter = {
           value: kit.has(2) ? "Yes" : "No",
         },
       );
-    } else if (s.coverAge >= 0) {
+    } else if (skillAge >= 0) {
       facts.push({
         label: "Skill cooldown remaining",
         value: Math.max(
           0,
-          e.param4 - s.coverAge - (kit.has(1) ? s.cooldownEvents : 0),
+          e.param4 - skillAge - (kit.has(1) ? s.cooldownEvents : 0),
         ),
         unit: "s",
       });

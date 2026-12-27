@@ -70,7 +70,13 @@ export default {
         },
         {
           label: "C6 duration after healing",
-          value: kit.has(6) && s.highest >= 80 ? 4 : 0,
+          value: !kit.has(6)
+            ? 0
+            : s.highest >= 80
+              ? 4
+              : within(s.lastHeal, 4)
+                ? 4 - s.lastHeal
+                : 0,
           unit: "s",
         },
       );
@@ -111,6 +117,10 @@ export default {
       );
     }
     facts.push(
+      {
+        label: "Interruption resistance after action",
+        value: Number(robe || action === "burst"),
+      },
       { label: "Healing bonus", value: 100 * hb, unit: "%" },
       {
         label: "Normal attack speed",

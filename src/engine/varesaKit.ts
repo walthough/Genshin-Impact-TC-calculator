@@ -113,6 +113,22 @@ export default {
       packets,
       facts: [
         ...travel.facts,
+        {
+          label: "Onrush interruption resistance during movement",
+          value: Number(a === "hold" || !!s.onrush),
+        },
+        {
+          label: "Follow-Up interruption resistance before action",
+          value: Number(follow),
+        },
+        {
+          label: "Apex interruption resistance before action",
+          value: apex
+            ? k.has(2)
+              ? "Further increased"
+              : "Increased"
+            : "Inactive",
+        },
         { label: "Base charges left", value: available - Number(spend) },
         {
           label: "Recharge progress",

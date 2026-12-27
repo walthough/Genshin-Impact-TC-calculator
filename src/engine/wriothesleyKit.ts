@@ -146,6 +146,10 @@ export default {
     const changed =
       cost > 0 || action === "change" || (healing > 0 && s.hpPercent < 100);
     facts.push(
+      {
+        label: "Interruption resistance after action",
+        value: Number(start || stance),
+      },
       { label: "HP cost", value: cost * s.hp },
       { label: "Healing", value: healing },
       {
