@@ -13,6 +13,7 @@ export default {
   actions: {
     ...attacks.actions,
     swing: { label: "Untargeted swing" },
+    transfer: { label: "Eligible Nightsoul Transmission" },
     air: { label: "Mid-air normal after swing" },
     skill: { label: "Grapple" },
     tick: { label: "One second of Blessing" },
@@ -24,6 +25,10 @@ export default {
     breath: { label: "Dragon Breath" },
   },
   fields: {
+    transmission: ageField("Prior party Transmission"),
+    sigil: countField("Facing an available Coilgrass Sigil", 0, 1),
+    combat: countField("In combat near an opponent", 1, 1),
+    miss: countField("Cannon misses", 0, 1),
     skillAge: ageField("Grapple"),
     points: countField("Current Nightsoul points", 0, 20),
     extended: countField("Burst already extended Blessing", 0, 1),
@@ -46,15 +51,28 @@ export default {
       q = kit.talent("combat3").parameters;
     const facts: Fact[] = [],
       packets = attacks.packets(action, n, facts);
-    const start = action === "skill",
+    const transfer = action === "transfer" && !within(s.transmission, 10);
+    if (action === "transfer")
+      facts.push({
+        label: "Transmission",
+        value: !transfer
+          ? "On cooldown"
+          : s.sigil
+            ? "Coilgrass Sigil"
+            : s.combat
+              ? "Grapple"
+              : "Swing",
+      });
+    const start = action === "skill" || (transfer && !s.sigil && !!s.combat),
       age = start ? 0 : s.skillAge,
       burst = action === "burst";
     const blessing = within(age, 10 + (!start && s.extended ? 1.7 : 0));
     const duration =
       10 + (!start && (s.extended || (burst && blessing)) ? 1.7 : 0);
     const loop = blessing && action === "loop",
-      cannon = blessing && action === "cannon" && s.points === e.param4,
-      first = cannon && !s.fired;
+      fired = blessing && action === "cannon" && s.points === e.param4,
+      cannon = fired && !s.miss,
+      first = fired && !s.fired;
     const desolate =
       blessing &&
       kit.talent("passive1").unlocked &&
@@ -102,13 +120,11 @@ export default {
       {
         label: "Nightsoul after action",
         value:
-          start || !blessing || cannon
-            ? 0
-            : Math.min(e.param4, s.points + gain),
+          start || !blessing || fired ? 0 : Math.min(e.param4, s.points + gain),
       },
       { label: "Desolation active", value: Number(desolate) },
-      { label: "Hunter stacks consumed", value: cannon ? stacks : 0 },
-      { label: "Dendro particles", value: first ? 5 : 0 },
+      { label: "Hunter stacks consumed", value: fired ? stacks : 0 },
+      { label: "Dendro particles", value: first && cannon ? 5 : 0 },
       { label: "Expanded Cannon area", value: Number(first && kit.has(2)) },
       {
         label: "Dendro RES reduction after hit",
@@ -117,7 +133,7 @@ export default {
       },
       {
         label: "C4 Energy",
-        value: kit.has(4) && (loop || cannon) && !within(s.refund, 2.8) ? 5 : 0,
+        value: kit.has(4) && (loop || fired) && !within(s.refund, 2.8) ? 5 : 0,
       },
       {
         label: "Landing movement speed bonus",
@@ -126,7 +142,11 @@ export default {
       },
       {
         label: "Skill cooldown",
-        value: e.param3 * (action === "swing" ? 0.4 : 1),
+        value:
+          transfer && s.sigil
+            ? 0
+            : e.param3 *
+              (action === "swing" || (transfer && !s.combat) ? 0.4 : 1),
         unit: "s",
       },
       { label: "Burst cooldown", value: q.param4, unit: "s" },

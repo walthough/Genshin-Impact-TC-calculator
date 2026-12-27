@@ -15,6 +15,7 @@ export default {
     ...attacks.actions,
     charged: { label: "Charged attack" },
     skill: { label: "Start surfing" },
+    move: { label: "Surf movement" },
     end: { label: "Stop surfing" },
     transfer: { label: "Nightsoul Transmission" },
     contact: { label: "Contact with prey" },
@@ -64,23 +65,26 @@ export default {
       throw new RangeError("Enter the observed combined travel discount");
     if (s.fuel && s.liquid === 1)
       throw new RangeError("Phlogiston requires Natlan");
-    const travel = travelCost(s, c1 ? (terrain ? s.combined : 30) : terrain);
-    const ride = !!(travel.points || s.fuel),
-      start = a === "skill" || (a === "transfer" && !within(s.transferAge, 10)),
-      end = a === "end",
-      contact = ride && a === "contact" && !within(s.contactAge, 0.7);
-    const bite = ride && a === "bite" && !within(s.biteAge, e.param4),
-      surge = bite && s.momentum === 3,
-      bonus = surge && kit.has(1) && (!s.prior || kit.has(6));
+    const start = a === "skill" || (a === "transfer" && !within(s.transferAge, 10)),
+      end = a === "end";
     const created =
-        kit.talent("passive1").unlocked && ride ? Math.min(2, s.prior) : 0,
-      pick = created > s.picked && a === "pickup";
+        kit.talent("passive1").unlocked && (s.points || s.fuel) ? Math.min(2, s.prior) : 0;
     const recovery = kit.has(2) && created === 2 && !start && !end;
     const pending = recovery && s.picked === 2 && s.secondPickup >= 0;
     const released = s.secondPickup >= 2 ? 12 : s.released;
     if (pending && released < s.credited)
       throw new RangeError("Observed C2 points cannot decrease");
     const grant = pending ? released - s.credited : 0;
+    const travel = travelCost(
+      { ...s, points: Math.min(e.param5, s.points + grant) },
+      c1 ? (terrain ? s.combined : 30) : terrain,
+    );
+    const ride = !!(travel.points || s.fuel),
+      pick = ride && created > s.picked && a === "pickup",
+      contact = ride && a === "contact" && !within(s.contactAge, 0.7);
+    const bite = ride && a === "bite" && !within(s.biteAge, e.param4),
+      surge = bite && s.momentum === 3,
+      bonus = surge && kit.has(1) && (!s.prior || kit.has(6));
     const stacks = kit.talent("passive2").unlocked
       ? Math.min(
           3,
@@ -132,7 +136,7 @@ export default {
             ? a === "skill"
               ? 60
               : 40
-            : Math.min(e.param5, travel.points + grant + (pick ? 20 : 0)),
+            : Math.min(e.param5, travel.points + (pick ? 20 : 0)),
       },
       {
         label: "Momentum",

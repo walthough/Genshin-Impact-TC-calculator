@@ -23,8 +23,9 @@ export default {
     swap: { label: "Eligible Natlan Transmission swap" },
   },
   fields: {
+    hold: countField("Hold Skill to mount immediately", 0, 1),
     points: countField("Current Nightsoul points", 0, 60),
-    fuel: countField("Maintained by Phlogiston", 0, 1),
+    fuel: countField("Phlogiston available after depletion", 0, 1),
     night: ageField("Nearby Nightsoul Burst"),
     field: ageField("Previous Drill Field cast"),
     inside: countField("Active character in field", 1, 1),
@@ -51,7 +52,7 @@ export default {
       throw new Error("Turbo Twirly requires Nightsoul points or Phlogiston");
     if (skill && present)
       throw new Error("Use mount or dismount while Turbo Twirly is present");
-    const mount = action === "mount" || swap;
+    const mount = action === "mount" || swap || (skill && !!s.hold);
     const collect = kit.has(1) && mount && !!s.pickup;
     const refund =
       kit.has(1) &&
@@ -95,6 +96,10 @@ export default {
       packets.push(talentHit("Shield shockwave", "proc", "Geo", 2, "def"));
     facts.push(
       { label: "Nightsoul points remaining", value: points },
+      {
+        label: "Maintained by Phlogiston after event",
+        value: Number(present && !points && s.fuel),
+      },
       { label: "Shards absorbed", value: Number(collect) },
       { label: "Energy restored", value: refund ? 3 : 0 },
       {

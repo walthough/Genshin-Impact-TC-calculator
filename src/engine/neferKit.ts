@@ -19,6 +19,7 @@ export default {
   fields: {
     dance: ageField("Skill cast"),
     used: countField("Performances this cast", 0, 3),
+    cancel: countField("Dash cancel before Nefer’s second hit", 0, 1),
     dew: countField("Verdant Dew", 0, 3),
     slither: { label: "Slither seconds", initial: 0, min: 0, max: 2.5 },
     gleam: countField("Ascendant Gleam", 0, 1),
@@ -102,8 +103,10 @@ export default {
       packets.push(talentHit("Slither", "charged", "Dendro", n.param5));
     if (performance) {
       mixed("Nefer 1", "charged", e.param5, e.param6);
-      if (kit.has(6)) lunar("Nefer 2", 0.85);
-      else mixed("Nefer 2", "charged", e.param7, e.param8);
+      if (!s.cancel) {
+        if (kit.has(6)) lunar("Nefer 2", 0.85);
+        else mixed("Nefer 2", "charged", e.param7, e.param8);
+      }
       lunar("Shade 1", e.param9);
       lunar("Shade 2", e.param10);
       lunar("Shade 3", e.param11);

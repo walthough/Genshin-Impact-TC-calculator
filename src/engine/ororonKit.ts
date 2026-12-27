@@ -31,6 +31,12 @@ export default {
     targets: countField("Available targets", 1),
     points: countField("Prior Nightsoul points", 0, 80),
     skillAge: ageField("Skill cast"),
+    simultaneous: countField(
+      "Also qualifying ally Hydro/Electro hit on trigger",
+      0,
+      1,
+    ),
+    gainFirst: countField("Resolve simultaneous gain before Hypersense", 0, 1),
     gains: countField("Prior gains this cast", 0, 10),
     gainAge: ageField("Last ally hit gain"),
     last: ageField("Prior A1 Hypersense"),
@@ -60,17 +66,20 @@ export default {
     const a1 = kit.talent("passive1").unlocked,
       a4 = kit.talent("passive2").unlocked;
     const gain =
-      action === "ally" &&
+      (action === "ally" || (trigger && !!s.simultaneous)) &&
       within(s.skillAge, 15) &&
       s.gains < 10 &&
       !within(s.gainAge, 0.3);
+    const before = gain && s.gainFirst ? Math.min(80, s.points + 5) : s.points;
     const proc =
-      a1 && trigger && s.targets > 0 && s.points >= 10 && !within(s.last, 1.8);
+      a1 && trigger && s.targets > 0 && before >= 10 && !within(s.last, 1.8);
     const extra = a1 && burst && kit.has(6);
     const points = a1
       ? Math.min(
           80,
-          s.points + (action === "night" ? 40 : gain ? 5 : 0) - (proc ? 10 : 0),
+          before +
+            (action === "night" ? 40 : gain && !s.gainFirst ? 5 : 0) -
+            (proc ? 10 : 0),
         )
       : 0;
     const stacks =

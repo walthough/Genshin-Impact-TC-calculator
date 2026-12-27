@@ -162,7 +162,11 @@ export default {
         kit.buff(2, {
           id: "shield",
           target: "team",
-          when: (c) => shred && c.element === "Hydro",
+          // The Blade lands after the triggering Bubblebalm on this target.
+          when: (c) =>
+            c.element === "Hydro" &&
+            (shred ||
+              (bounce && !!s.enemy && c.kind === "skill" && c.kindIndex === 1)),
           effect: () => ({ modifiers: { resReduction: 0.35 } }),
         }),
         kit.buff(6, {

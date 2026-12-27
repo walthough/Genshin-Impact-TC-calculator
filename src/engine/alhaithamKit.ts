@@ -25,6 +25,7 @@ export default {
     },
     a1: ageField("Since Charged or Plunge mirror"),
     projection: ageField("Since previous Projection"),
+    missed: countField("Projection strikes missed", 0, 3),
     reduction: ageField("Since C1 cooldown reduction"),
     first: ageField("C2 stack 1"),
     second: ageField("C2 stack 2"),
@@ -65,7 +66,8 @@ export default {
           .length
       : 0;
     const next = kit.has(2) ? Math.min(4, stacks + gain) : 0;
-    const critTime = kit.has(6) ? s.remaining + (before + gain > 3 ? 6 : 0) : 0;
+    const overflow = Math.max(0, before + gain - 3);
+    const critTime = kit.has(6) ? s.remaining + 6 * overflow : 0;
     for (const [i, p] of packets.entries())
       if (before || (a1 && i > 0)) p.element = "Dendro";
     function hit(
@@ -85,7 +87,8 @@ export default {
     }
     if (project) {
       const param = 2 + 2 * after;
-      for (let i = 1; i <= after; i++)
+      if (s.missed > after) throw RangeError("Misses exceed Projection strikes");
+      for (let i = 1; i <= after - s.missed; i++)
         hit(
           "Projection " + i,
           "skill",
@@ -106,7 +109,7 @@ export default {
       { label: "Mirrors after event", value: after },
       {
         label: "Skill cooldown reduction",
-        value: project && kit.has(1) && !within(s.reduction, 1) ? 1.2 : 0,
+        value: project && after > s.missed && kit.has(1) && !within(s.reduction, 1) ? 1.2 : 0,
         unit: "s",
       },
       { label: "C2 EM after event", value: 50 * next },

@@ -7,6 +7,7 @@ import {
   type CombatAdapter,
   type Fact,
 } from "./characterCombatDefinition";
+import { directDamage } from "./advanced";
 import { calculatePacket } from "./transformative";
 
 const attacks = physicalAttacks(3, 7, [4, 5]);
@@ -19,7 +20,7 @@ export default {
     burst: { label: "Lotus of Distant Waters" },
     aeon: { label: "Lingering Aeon on marked enemy" },
     core: { label: "One party Bloom" },
-    lunar: { label: "Party Lunar-Bloom hit (C2 trigger only)" },
+    lunar: { label: "Teammate direct Lunar-Bloom hit" },
     dendro: { label: "Party member hit by Dendro" },
   },
   fields: {
@@ -49,6 +50,29 @@ export default {
       step: 1,
     },
     allyEm: { label: "Teammate EM before Bounty", initial: 0, min: 0 },
+    lunarBase: {
+      label: "Teammate Lunar-Bloom talent damage before bonuses",
+      initial: 0,
+      min: 0,
+    },
+    lunarBaseBonus: { label: "Lunar-Bloom base bonus (%)", initial: 0, min: 0 },
+    lunarFlat: { label: "Lunar-Bloom additive damage", initial: 0, min: 0 },
+    lunarElevation: { label: "Lunar-Bloom elevation (%)", initial: 0, min: 0 },
+    lunarBonus: {
+      label: "Teammate Lunar-Bloom reaction bonus (%)",
+      initial: 0,
+      min: 0,
+    },
+    lunarRate: {
+      label: "Teammate Lunar-Bloom CRIT Rate (%)",
+      initial: 5,
+      min: 0,
+    },
+    lunarCrit: {
+      label: "Teammate Lunar-Bloom CRIT DMG (%)",
+      initial: 50,
+      min: 0,
+    },
     extra: { label: "Other Bloom bonus (%)", initial: 0, min: 0 },
   },
   evaluate(kit, action, s) {
@@ -177,6 +201,27 @@ export default {
           value: remaining(s.bloom, action === "core" || action === "lunar"),
           unit: "s",
         },
+      );
+    }
+    if (action === "lunar" && s.lunarBase > 0) {
+      const hit = directDamage({
+        event: { name: "Lunar-Bloom" },
+        talent: s.lunarBase,
+        resistance: s.resistance / 100 - shred(s.bloom),
+        stats: {
+          em: s.allyEm + em,
+          baseBonus: s.lunarBaseBonus / 100,
+          flat: s.lunarFlat,
+          elevation: s.lunarElevation / 100,
+          reactionBonus: s.lunarBonus / 100,
+          critRate: s.lunarRate / 100,
+          critDamage: s.lunarCrit / 100,
+        },
+      });
+      facts.push(
+        { label: "Lunar-Bloom damage", value: hit.normal },
+        { label: "Lunar-Bloom critical damage", value: hit.critical },
+        { label: "Lunar-Bloom average damage", value: hit.average },
       );
     }
     if (action === "core") {

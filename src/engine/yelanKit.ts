@@ -35,11 +35,12 @@ const yelanCombat: CombatAdapter = {
       step: 1,
     },
     marked: {
-      label: "Enemies struck by Lifeline",
+      label: "Enemies marked at Lifeline detonation",
       initial: 1,
       min: 0,
       step: 1,
     },
+    dodged: countField("All marked enemies evade detonation (1 yes)", 0, 1),
     outOfCombat: {
       label: "Seconds continuously out of combat",
       initial: 0,
@@ -163,9 +164,10 @@ const yelanCombat: CombatAdapter = {
       ],
       low: [talentHit("Low plunge", "plunge", "Physical", n.param9)],
       high: [talentHit("High plunge", "plunge", "Physical", n.param10)],
-      skill: s.marked
-        ? [talentHit("Lifeline hit", "skill", "Hydro", e.param1, "hp")]
-        : [],
+      skill:
+        s.marked && !s.dodged
+          ? [talentHit("Lifeline hit", "skill", "Hydro", e.param1, "hp")]
+          : [],
       burst: [talentHit("Burst hit", "burst", "Hydro", q.param1, "hp")],
     };
     const packets = attacks[action as keyof typeof attacks] ?? [];
@@ -178,7 +180,8 @@ const yelanCombat: CombatAdapter = {
     }
     const normalTrigger =
       action === "throw" && (s.lastThrow === -1 || s.lastThrow >= 1);
-    const lifelineTrigger = action === "lifelineThrow" && s.marked > 0;
+    const lifelineTrigger =
+      action === "lifelineThrow" && s.marked > 0 && !s.dodged;
     if (dice && (normalTrigger || lifelineTrigger)) {
       for (let i = 1; i <= s.waveArrows; i++) {
         packets.push(
@@ -211,6 +214,7 @@ const yelanCombat: CombatAdapter = {
       },
     ];
     if (action === "skill") {
+      facts.push({ label: "Hydro particles", value: s.marked ? 4 : 0 });
       facts.push({ label: "Skill charges", value: kit.has(1) ? 2 : 1 });
       facts.push({ label: "Cooldown per charge", value: e.param4, unit: "s" });
       facts.push({ label: "Max hold duration", value: e.param3, unit: "s" });

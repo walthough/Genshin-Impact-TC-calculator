@@ -43,9 +43,9 @@ export default {
       min: 0,
     },
     recovery: {
-      label: "Observed recovery before bonuses (overrides distance)",
-      initial: 0,
-      min: 0,
+      label: "Observed recovery before bonuses (−1 uses distance)",
+      initial: -1,
+      min: -1,
     },
     primed: countField("Enhanced A1 pending", 0, 1),
     last: ageField("Prior A1 enhancement"),
@@ -104,7 +104,9 @@ export default {
     const enhanced =
       prior && (!!s.primed || (!!s.changed && !within(s.last, 2.8)));
     if (s.converted > s.atk) throw new Error("Converted ATK exceeds total ATK");
-    const movement = s.recovery || s.distance / 2;
+    if (s.recovery < 0 && s.recovery !== -1)
+      throw new RangeError("Enter nonnegative recovery or −1 for distance");
+    const movement = s.recovery === -1 ? s.distance / 2 : s.recovery;
     const tick = restore && live && off && movement > 0;
     let stacks = kit.has(4) && live && !burst ? s.force : 0;
     if (ally && kit.has(4) && live && !s.spent && !stacks) stacks = 2;

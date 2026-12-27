@@ -94,6 +94,12 @@ export default {
         { label: "Instant Seal", value: charge && drops === 3 ? "Yes" : "No" },
       );
     }
+    if (charge)
+      facts.push({
+        label: "Estimated first Judgment hit from charge start",
+        value: [221, 162, 107, 9][drops],
+        unit: "frames at 60 fps",
+      });
     if (beam) {
       packets.push(
         talentHit(
@@ -118,7 +124,7 @@ export default {
           value:
             s.elapsed >= n.param9 &&
             Number.isInteger(s.elapsed / n.param9) &&
-            s.elapsed <= duration &&
+            s.elapsed < duration &&
             s.hpPercent > 50
               ? s.hp * n.param8
               : 0,

@@ -1,3 +1,4 @@
+import { recipientDamage, recipientFields } from "./dendroRecipient";
 import {
   ageField,
   countField,
@@ -16,6 +17,11 @@ export default {
     press: { label: "Press Skill" },
     hold: { label: "Release held Skill" },
     burst: { label: "Shrine of Maya" },
+    Burning: { label: "Party Burning tick" },
+    Bloom: { label: "Party Bloom" },
+    Hyperbloom: { label: "Party Hyperbloom" },
+    Burgeon: { label: "Party Burgeon" },
+    lunar: { label: "Party Lunar-Bloom hit" },
     karma: { label: "Reaction or core damage on linked target" },
   },
   fields: {
@@ -28,8 +34,16 @@ export default {
     pyro: countField("Pyro teammates", 0, 3),
     electro: countField("Electro teammates", 0, 3),
     hydro: countField("Hydro teammates", 0, 3),
+    ...recipientFields,
+    ownerLevel: { label: "Reaction owner level", initial: 90, min: 1, max: 100, step: 1 },
+    snapshot: {
+      label: "Highest eligible EM at Shrine cast (−1 uses current estimate)",
+      initial: -1,
+      min: -1,
+    },
+    excluded: { label: "Transferred EM included in Nahida’s current EM", initial: 0, min: 0 },
     highest: {
-      label: "Highest eligible party EM before A1",
+      label: "Highest eligible teammate EM before A1",
       initial: 0,
       min: 0,
     },
@@ -63,9 +77,14 @@ export default {
       : e.param5;
     const onField = action !== "karma" || !s.off;
     const c4 = kit.has(4) && count ? 80 + 20 * Math.min(4, count) : 0;
+    if (s.excluded > s.em) throw RangeError("Transferred EM exceeds current EM");
+    if (s.snapshot < 0 && s.snapshot !== -1) throw RangeError("Invalid Shrine snapshot");
+    const eligible = s.snapshot === -1
+      ? Math.max(s.highest, s.em - s.excluded + c4)
+      : s.snapshot;
     const share =
       inside && kit.talent("passive1").unlocked
-        ? Math.min(250, Math.max(s.highest, s.em + c4) * 0.25)
+        ? Math.min(250, eligible * 0.25)
         : 0;
     const excess = kit.talent("passive2").unlocked
       ? Math.max(0, Math.min(800, s.em + c4 + (onField ? share : 0) - 200))
@@ -87,6 +106,7 @@ export default {
       { label: "Lunar-Bloom CRIT Rate bonus", value: crit ? 10 : 0, unit: "%" },
       { label: "Lunar-Bloom CRIT DMG bonus", value: crit ? 20 : 0, unit: "%" },
     ];
+    facts.push(...recipientDamage(s, action, crit, 0));
     const packets = attacks.packets(action, n, "Dendro");
     if (action === "charged") {
       packets.push(talentHit("Charged", "charged", "Dendro", n.param5));

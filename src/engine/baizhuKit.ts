@@ -1,3 +1,4 @@
+import { recipientDamage, recipientFields } from "./dendroRecipient";
 import {
   ageField,
   countField,
@@ -19,6 +20,7 @@ export default {
     pulse: { label: "Scheduled shield generation" },
     break: { label: "Shield shatters" },
     expiry: { label: "Shield expires" },
+    lunar: { label: "Selected character’s Lunar-Bloom hit" },
     harvest: { label: "Gather healing item" },
   },
   fields: {
@@ -33,7 +35,8 @@ export default {
     burstAge: ageField("Since Burst"),
     pulse: countField("Scheduled shield number after cast", 1, 5),
     shield: ageField("Age of intact shield before event"),
-    favor: ageField("Since active character’s last shield heal"),
+    ...recipientFields,
+    favor: ageField("Since selected character’s last shield heal"),
   },
   evaluate(kit, action, s) {
     const n = kit.talent("combat1").parameters,
@@ -120,6 +123,7 @@ export default {
       kit.talent("passive2").unlocked && (release || within(s.favor, 6))
         ? Math.min(s.hp / 1000, 50)
         : 0;
+    facts.push(...recipientDamage(s, action, false, units));
     const share = within(age, 15) && kit.has(4) ? 80 : 0;
     facts.push(
       { label: "Party EM bonus", value: share },

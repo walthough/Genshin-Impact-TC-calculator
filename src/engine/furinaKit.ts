@@ -39,6 +39,7 @@ export default {
       initial: 16000,
       min: 1,
     },
+    particle: ageField("Last Hydro particle from any Salon Member"),
     refund: ageField("Last C4 refund"),
     used: countField("Center of Attention triggers used", 0, 6),
     trigger: ageField("Last Center trigger"),
@@ -144,6 +145,10 @@ export default {
         label: "Salon time left",
         value: action === "skill" ? e.param2 : salon ? e.param2 - s.salon : 0,
         unit: "s",
+      },
+      {
+        label: "Hydro particles",
+        value: attack && !within(s.particle, 2.5) ? 1 : 0,
       },
       { label: "Fanfare", value: fanfare },
       { label: "Party DMG bonus", value: 100 * bonus, unit: "%" },
