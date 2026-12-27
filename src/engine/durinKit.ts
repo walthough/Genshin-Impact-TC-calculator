@@ -23,6 +23,8 @@ export default {
     hexerei: countField("Secret Rite active", 0, 1),
     denial: ageField("Denial of Darkness at new Burst (−1 for Purity)"),
     burstAge: ageField("Existing Dragon"),
+    previousAge: ageField("Replaced Dragon since cast"),
+    previousDark: countField("Replaced Dragon was Dark Decay", 0, 1),
     dark: countField("Existing Dragon is Dark Decay", 0, 1),
     active: countField("Durin on field for Dragon hit", 0, 1),
     combat: countField("In combat", 1, 1),
@@ -111,12 +113,17 @@ export default {
       live && dark && kit.talent("passive1").unlocked ? 0.4 * rite : 0;
     const ages = [s.burning, s.overload, s.swirl, s.geo, s.vape, s.melt];
     // Prior effects can linger after a Dragon disappears.
-    const prior = ages.map((t) => within(t, 6) && within(s.burstAge - t, 20));
-    const shred = elements.slice(0, 4).filter((_, i) => !s.dark && prior[i]);
+    const prior = ages.map((t) => {
+      if (!within(t, 6) || s.burstAge < 0) return undefined;
+      if (t <= s.burstAge)
+        return within(s.burstAge - t, 20) ? s.dark : undefined;
+      return within(s.previousAge - t, 20) ? s.previousDark : undefined;
+    });
+    const shred = elements.slice(0, 4).filter((_, i) => prior[i] === 0);
     const boosted = (index: number) =>
       elements.filter(
         (el, i) =>
-          prior[i] ||
+          prior[i] !== undefined ||
           (live && packets.slice(0, index).some((p) => p.aura === el)),
       );
     let cycle = live && kit.has(1) ? (cast ? 20 : s.cycle) : 0;

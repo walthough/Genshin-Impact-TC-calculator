@@ -51,6 +51,7 @@ export function huTaoKit(
     skill: number;
     skillAge: number;
     hpPercent: number;
+    skillEndAge?: number;
     c6Triggers?: readonly number[];
     healthEvents?: readonly HealthEvent[];
   },
@@ -89,7 +90,16 @@ export function huTaoKit(
           : s.action === 11
             ? "skill"
             : "burst";
-  const active = s.skill > 0 && s.skillAge < skill.param5;
+  if (
+    s.skillEndAge !== undefined &&
+    (!s.skill ||
+      !Number.isFinite(s.skillEndAge) ||
+      s.skillEndAge < Math.max(0, s.skillAge - skill.param5) ||
+      s.skillEndAge > s.skillAge)
+  )
+    throw RangeError("Invalid Paramita Papilio end time");
+  const sinceEnd = s.skillEndAge ?? s.skillAge - skill.param5;
+  const active = s.skill > 0 && sinceEnd < 0;
   const element =
     active || kind === "skill" || kind === "burst" ? "Pyro" : "Physical";
   const low = s.hpPercent / 100 <= burst.param7;
@@ -124,7 +134,7 @@ export function huTaoKit(
     );
   }
   if (kit.talent("passive1").unlocked && s.skill)
-    share("passive1", s.skillAge - skill.param5, 8);
+    share("passive1", sinceEnd, 8);
   if (kit.has(4)) share(4, s.markedDefeatAge, 15);
   // Prior qualifying HP crossings, lethal strikes or 1 HP events, in seconds before this hit.
   const triggers =

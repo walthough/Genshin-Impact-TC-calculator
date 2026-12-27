@@ -32,6 +32,12 @@ export default {
       1,
     ),
     skillAge: ageField("Latest Skill cast"),
+    flowerDef: {
+      label: "Transient Blossom total DEF at cast (0 uses current DEF)",
+      initial: 0,
+      min: 0,
+    },
+    autoHits: countField("Off-field C2 blossoms hitting this target", 3, 3),
     broken: countField("Solar Isotoma destroyed (0 or 1)", 0, 1),
     inside: countField("Active character in Solar field (0 or 1)", 1, 1),
     protected: countField(
@@ -106,15 +112,17 @@ export default {
           "Transient Blossom",
           "skill",
           "Geo",
-          e.param2 + (a1 && silver.length ? 2.4 : 0),
-          "def",
+          (e.param2 + (a1 && silver.length ? 2.4 : 0)) * (s.flowerDef || 1),
+          s.flowerDef ? "fixed" : "def",
         ),
       );
-      if (auto)
-        for (let i = 1; i <= 3; i++)
+      if (auto) {
+        facts.push({ label: "C2 Fatal Blossoms generated", value: 3 });
+        for (let i = 1; i <= s.autoHits; i++)
           packets.push(
             talentHit("C2 Fatal Blossom " + i, "burst", "Geo", 3 + c6, "def"),
           );
+      }
     }
     if (burst) {
       const extra = 0.3 * (consume ? 4 : stacks);

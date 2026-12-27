@@ -39,8 +39,10 @@ it("charges stamina only without a Spark", () => {
 });
 it("resolves C1 after the triggering hit and upgrades C2", () => {
   const v = p("bounce", 5, { homework: 1, proc: 1, previous: 12 });
+  expect(v.packets).toHaveLength(1);
+  const cast = p("skill", 5, { homework: 1, proc: 1, previous: 12 });
   expect(v.packets[0].base).toBe(1190);
-  expect(v.packets[1].base).toBeCloseTo(0.6396 * 1300);
+  expect(cast.packets[0].base).toBeCloseTo(0.6396 * 1300);
   expect(fact(v, "DEF reduction after hit")).toBe(23);
   expect(fact(p("bounce", 2), "DEF reduction after hit")).toBe(0);
   expect(p("mine", 3, { shred: 9.99 }).packets[0].normal).toBeCloseTo(

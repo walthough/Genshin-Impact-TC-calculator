@@ -30,6 +30,7 @@ export default {
     held: countField("Shards collected while aiming", 0, 6),
     last: ageField("Last Lunar stack"),
     blade: ageField("Previous Surging Blade"),
+    defer: countField("Resolve C2 cannon hit separately (0 or 1)", 0, 1),
     cannon: ageField("Previous cannon stack"),
     shred: ageField("Previous Burst hit"),
     shot: ageField("Previous Gunbrella shot"),
@@ -44,7 +45,7 @@ export default {
       facts: Fact[] = [];
     const skill = action === "skill",
       burst = action === "burst",
-      cannon = action === "support" || (skill && kit.has(2));
+      cannon = action === "support" || (skill && kit.has(2) && !s.defer);
     const prior = within(s.age, e.param3) ? s.stacks : 0;
     const used = skill ? Math.min(6, prior + s.held) : 0;
     const first = Math.min(3, used),

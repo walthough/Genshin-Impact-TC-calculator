@@ -126,12 +126,13 @@ export default {
         { label: "Energy cost", value: q.param7 },
       );
     }
+    const healingTick = (age: number) => age >= 1.5 && age % 1.5 === 0;
     const heal =
-      action === "tick" && support && s.burst >= 1.5 && s.burst <= q.param4
+      action === "tick" && support && healingTick(s.burst) && s.burst <= q.param4
         ? q.param2 * def + q.param3
         : 0;
     const party =
-      action === "heal" && paused && s.imperishable >= 1.5 ? 1.2 * def : 0;
+      action === "heal" && paused && healingTick(s.imperishable) ? 1.2 * def : 0;
     // The hit filling the gauge still uses pre-activation samples and DEF.
     const full = support && within(s.samples, e.param3);
     const elements = new Set<string>(full ? changed : []);

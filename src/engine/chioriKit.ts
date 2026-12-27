@@ -3,6 +3,7 @@ import {
   countField,
   standardAttacks,
   talentHit,
+  within,
   type CombatAdapter,
   type Fact,
   type Packet,
@@ -18,7 +19,7 @@ export default {
     doll: { label: "Tamoto strikes on target" },
     trigger: { label: "Active character attack hits (A1 and C4)" },
     burst: { label: "Hiyoku: Twin Blades" },
-    kinu: { label: "C2 Kinu attack at summon" },
+    kinu: { label: "C2 Kinu first hit on a nearby target" },
   },
   fields: {
     geoAlly: countField("Other Geo party member (0 or 1)", 0, 1),
@@ -33,7 +34,7 @@ export default {
     kinuCount: countField("C4 dolls used this window", 0, 3),
     lastKinu: ageField("Previous C4 summon"),
     burstAge: ageField("Time since Burst"),
-    summons: countField("C2 summons already used", 0, 3),
+    summons: countField("Earlier C2 summons before selected doll", 0, 3),
   },
   evaluate(kit, action, s) {
     const n = kit.talent("combat1").parameters,
@@ -103,8 +104,8 @@ export default {
       action === "kinu" &&
       kit.has(2) &&
       s.summons < 3 &&
-      s.burstAge >= 3 * (1 + s.summons) &&
-      s.burstAge < 10
+      // The last doll can still attack after the summon window closes.
+      within(s.burstAge - 3 * (1 + s.summons), 3)
     )
       kinu("C2");
     facts.push(

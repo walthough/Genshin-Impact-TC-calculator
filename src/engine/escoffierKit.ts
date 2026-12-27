@@ -22,6 +22,7 @@ export default {
   fields: {
     team: countField("Hydro or Cryo teammates", 3, 3),
     mek: ageField("Cold Storage age"),
+    previousShot: ageField("Previous regular Parfait fired by this Mek"),
     blade: ageField("Previous Ousia blade"),
     shred: ageField("Prior Skill or Burst hit on target"),
     cast: ageField("Latest Skill or Burst cast"),
@@ -75,7 +76,7 @@ export default {
         value: hold ? e.param7 : e.param6,
         unit: "s",
       });
-    if (action === "parfait" && mek)
+    if (action === "parfait" && mek && !within(s.previousShot, 1))
       packets.push(talentHit("Frosty Parfait", "skill", "Cryo", e.param2));
     if (burst) {
       packets.push(talentHit("Scoring Cuts", "burst", "Cryo", q.param1));

@@ -78,6 +78,20 @@ export default {
       facts.push({ label: "Stamina cost", value: rebuke ? 0 : n.param8 });
     }
     const fifth = enhanced && action === "n5";
+    if (rad && kit.has(1)) {
+      facts.push(
+        {
+          label: "C1 bonus remaining for next enhanced fifth hit",
+          value: rebuke ? 5 : !fifth && within(s.luster, 5) ? 5 - s.luster : 0,
+          unit: "s",
+        },
+        {
+          label: "C1 bonus remaining for Luster hits",
+          value: fifth ? 5 : within(s.fifth, 5) ? 5 - s.fifth : 0,
+          unit: "s",
+        },
+      );
+    }
     const stellar = rad && (rebuke || fifth || (enhanced && action === "n3"));
     if (stellar) {
       const ratio = (rebuke ? 1 : fifth ? 0.8 : 0.6) * (full ? 1.5 : 1);

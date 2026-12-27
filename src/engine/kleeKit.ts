@@ -25,6 +25,8 @@ export default {
     homework: countField("Witch homework complete", 0, 1),
     hexerei: countField("Second Hexerei present", 0, 1),
     sparks: countField("Explosive Sparks held", 0, 3),
+    lastRoll: ageField("Previous successful Spark roll"),
+    misses: countField("Failed C1 attempts since last proc", 0, 12),
     gain: countField("Successful A1 roll (50%)", 0, 1),
     keep: countField("C6 saves Spark (50%)", 0, 1),
     early: countField("C6 early strike roll (40%)", 0, 1),
@@ -35,7 +37,7 @@ export default {
     index: { label: "Bounce number", initial: 1, min: 1, max: 3, step: 1 },
     burstAge: ageField("Burst cast"),
     left: countField("Already swapped since cast", 0, 1),
-    proc: countField("C1 triggered by selected hit", 0, 1),
+    proc: countField("C1 triggered by selected input", 0, 1),
     previous: ageField("Previous C1 trigger"),
     shred: ageField("Previous qualifying C2 hit"),
   },
@@ -114,12 +116,18 @@ export default {
     const explosion =
       kit.has(4) &&
       ((action === "swap" && active) || (end && upgraded && !s.left));
-    if (explosion) packets.push(talentHit("Explosion", "burst", "Pyro", 5.55));
-    const c1 = kit.has(1) && s.proc && packets.some((p) => p.kind !== "burst");
+    if (explosion) packets.push(talentHit("Explosion", "proc", "Pyro", 5.55));
+    const attempt = kit.has(1) && (normal || charged || skill || burst);
+    const c1 = attempt && (s.proc || s.misses === 12);
+    if (attempt)
+      facts.push(
+        { label: "C1 chance", value: Math.min(100, 10 + 8 * s.misses), unit: "%" },
+        { label: "C1 failures after input", value: c1 ? 0 : s.misses + 1 },
+      );
     if (c1) packets.push(talentHit("Chain spark", "burst", "Pyro", q.param4));
     const gain =
       (upgraded && (skill || burst)) ||
-      ((normal || bounce || mine) && !!s.gain);
+      ((normal || bounce || mine) && !!s.gain && !within(s.lastRoll, 4));
     const spend = use && !(kit.has(6) && rite && s.keep);
     const pyro = burst || (end && !s.left) || within(s.burstAge, 25);
     const elapsed = end && !s.left ? q.param5 : active ? s.burstAge : 0;
@@ -167,9 +175,7 @@ export default {
         kit.buff(2, {
           id: "frags",
           target: "team",
-          when: (c) =>
-            within(s.shred, 10) ||
-            (c.kind === "burst" && (mine || (upgraded && bounce))),
+          when: () => within(s.shred, 10),
           effect: () => ({ modifiers: { defReduction: 0.23 } }),
         }),
         kit.buff(4, {

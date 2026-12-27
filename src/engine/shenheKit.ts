@@ -22,6 +22,7 @@ const shenheCombat: CombatAdapter = {
   fields: {
     pressAge: ageField("Age of last tap Skill"),
     holdAge: ageField("Age of last hold Skill"),
+    targets: { label: "Opponents per hit (preview first)", initial: 1, min: 1, step: 1 },
     quillsUsed: countField("Icy Quill quota spent by this recipient"),
     fieldAge: ageField("Age of Burst field"),
     inField: countField(
@@ -74,7 +75,7 @@ const shenheCombat: CombatAdapter = {
         when: ({ kind, kindIndex = 0 }) => {
           if (kind === "proc") return false;
           const free = kit.has(6) && (kind === "normal" || kind === "charged");
-          return (free ? 0 : kindIndex) < Math.max(0, quillQuota - used);
+          return (free ? 0 : kindIndex * s.targets) < Math.max(0, quillQuota - used);
         },
         effect: () => ({ modifiers: { flatBonus: quillAmount } }),
       }),
@@ -186,6 +187,15 @@ const shenheCombat: CombatAdapter = {
       packets.push(
         talentHit("Talisman Spirit pulse", "burst", "Cryo", q.param3),
       );
+    const contacts = packets.reduce((total, packet) => {
+      if (packet.element !== "Cryo") return total;
+      const free = kit.has(6) && ["normal", "charged"].includes(packet.kind);
+      return total + (free ? 0 : s.targets);
+    }, 0);
+    facts.push({
+      label: "Icy Quill uses remaining after selected hits",
+      value: Math.max(0, remaining - contacts),
+    });
     return {
       packets,
       buffs,

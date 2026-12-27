@@ -51,6 +51,7 @@ export const defaults = {
 };
 export function evaluate(
   s: typeof defaults & {
+    skillEndAge?: number;
     c6Triggers?: readonly number[];
     healthEvents?: readonly import("../engine/huTaoKit").HealthEvent[];
     weaponInput?: Conditions;

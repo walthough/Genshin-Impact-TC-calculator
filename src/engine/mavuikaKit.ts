@@ -15,6 +15,7 @@ export default {
     n5: { label: "Flamestrider Normal 5" },
     tap: { label: "Summon Ring" },
     hold: { label: "Summon Flamestrider" },
+    leave: { label: "Leave the field" },
     switch: { label: "Switch form" },
     ring: { label: "Ring strike" },
     sprint: { label: "Sprint" },
@@ -44,6 +45,7 @@ export default {
     last: ageField("Normal hit gain"),
     gain: ageField("Spirit gained"),
     spent: { label: "Points spent", initial: 0, min: 0 },
+    fuel: countField("Phlogiston available at depletion", 0, 1),
     own: countField("Spent by Mavuika", 0, 1),
     atkBonus: {
       label: "ATK % already included in total ATK",
@@ -63,8 +65,9 @@ export default {
     const skill = a === "tap" || a === "hold",
       burst = a === "burst" && s.spirit >= q.param9 / 2,
       transfer = a === "transfer" && !within(s.transferAge, 8);
-    const crucible = burst || (!s.swap && within(s.burstAge, q.param2)),
-      form =
+    const leave = a === "leave";
+    const crucible = burst || (!leave && !s.swap && within(s.burstAge, q.param2)),
+      initialForm =
         burst || transfer || a === "hold"
           ? 2
           : a === "tap"
@@ -72,8 +75,8 @@ export default {
             : a === "switch" && s.form
               ? 3 - s.form
               : s.form;
-    const bike = form === 2,
-      ring = form === 1 && a === "ring" && !within(s.ringAge, e.param3),
+    const riding = initialForm === 2,
+      ring = initialForm === 1 && a === "ring" && !within(s.ringAge, e.param3),
       cap = kit.has(1) ? 120 : e.param13;
     const points = skill
       ? cap
@@ -84,7 +87,7 @@ export default {
             s.points +
               (burst ? 10 : 0) +
               (kit.has(6) &&
-              bike &&
+              riding &&
               a === "restore" &&
               s.points === 5 &&
               !within(s.restoreAge, 15)
@@ -99,6 +102,14 @@ export default {
             : Math.min(s.spent, points)
           : s.spent
         : 0;
+    const remaining = points - (s.own ? spend : 0);
+    const depleted = s.own && spend > 0 && remaining === 0;
+    const form = leave
+      ? Number(initialForm !== 0 && remaining > 0)
+      : depleted && !(riding && s.fuel)
+        ? 0
+        : initialForm;
+    const bike = form === 2;
     const normal = /^n[1-5]$/.test(a),
       charge = a === "cycle" || a === "final";
     const used = burst ? s.spirit : s.used,
@@ -171,7 +182,7 @@ export default {
       (kit.has(1) && within(s.gain, 8) ? 0.4 : 0);
     facts.push(
       { label: "Form", value: ["Inactive", "Ring", "Flamestrider"][form] },
-      { label: "Nightsoul", value: points - (s.own ? spend : 0) },
+      { label: "Nightsoul", value: remaining },
       {
         label: "Fighting Spirit",
         value: burst ? 0 : Math.min(q.param9, s.spirit + gain),
@@ -191,7 +202,7 @@ export default {
     return {
       packets,
       facts,
-      onField: !(ring && s.away),
+      onField: !leave && !(ring && s.away),
       buffs: [
         kit.buff("combat2", {
           id: "armaments",

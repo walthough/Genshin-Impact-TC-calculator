@@ -28,6 +28,9 @@ export default {
     lastProc: ageField("Last C1 trigger"),
     proc: countField("Successful C1 roll (0 or 1)", 0, 1),
     stormAge: ageField("Previous storm hit on target"),
+    main: countField("Main storm connects (1 yes)", 1, 1),
+    sideFirst: countField("Side storms hit before main (1 yes)", 0, 1),
+    sequential: countField("C4 applies between storm hits (1 yes)", 0, 1),
     small: countField("Smaller storms also hitting", 0, 2),
     lastCharged: ageField("First hit of previous enhanced charged attack"),
   },
@@ -69,12 +72,14 @@ export default {
     }
     if (action === "cut" || action === "bloom") {
       const scale = action === "cut" ? q.param1 : q.param2;
-      packets.push(talentHit("Main storm", "burst", "Cryo", scale));
+      const main = talentHit("Main storm", "burst", "Cryo", scale);
+      if (s.main && !s.sideFirst) packets.push(main);
       if (kit.has(2))
         for (let i = 1; i <= s.small; i++)
           packets.push(
             talentHit("Side storm " + i, "burst", "Cryo", scale * 0.2),
           );
+      if (s.main && s.sideFirst) packets.push(main);
       facts.push(
         { label: "Cuts per full storm", value: 19 },
         { label: "Duration", value: q.param3, unit: "s" },
@@ -103,7 +108,10 @@ export default {
         kit.buff(4, {
           id: "ebb",
           target: "team",
-          when: () => within(s.stormAge, 6),
+          when: (c) =>
+            within(s.stormAge, 6) ||
+            (!!s.sequential && c.actor === "kamisatoayaka" &&
+              c.kind === "burst" && (c.kindIndex ?? 0) > 0),
           effect: () => ({ modifiers: { defReduction: 0.3 } }),
         }),
         kit.buff(6, {
