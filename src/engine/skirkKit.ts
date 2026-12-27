@@ -22,7 +22,8 @@ export default {
   fields: {
     team: countField("Only Hydro and Cryo, both present", 0, 1),
     points: countField("Current Subtlety after drain", 0, 100),
-    mode: ageField("Active Seven-Phase Flash"),
+    mode: ageField("Time since tap Flash began"),
+    exited: countField("Exited Flash early (1 yes)", 0, 1),
     rifts: countField("Additional live Rifts without ages", 0, 3),
     rift1: ageField("Nearby Rift 1"),
     rift2: ageField("Nearby Rift 2"),
@@ -46,8 +47,10 @@ export default {
         ? k.boostedParameters("combat2")
         : k.talent("combat2").parameters,
       q = k.talent("combat3").parameters;
-    const live = within(s.mode, e.param13) && s.points > 0,
-      ruin = a === "burst" && !live && s.points >= 50,
+    // Hold retains Subtlety. Only a previous tap stance clears it on exit.
+    const points = s.mode >= e.param13 || s.exited ? 0 : s.points;
+    const live = within(s.mode, e.param13) && points > 0,
+      ruin = a === "burst" && !live && points >= 50,
       ext = a === "burst" && live,
       cast = a === "skill" || a === "hold";
     const facts: Fact[] = [],
@@ -91,7 +94,7 @@ export default {
       }
     }
     if (ruin) {
-      const extra = Math.min(s.points - 50, k.has(2) ? 22 : 12) * q.param3;
+      const extra = Math.min(points - 50, k.has(2) ? 22 : 12) * q.param3;
       for (let i = 1; i <= 6; i++)
         packets.push(
           talentHit(
@@ -124,7 +127,7 @@ export default {
           ? 0
           : Math.min(
               e.param14,
-              s.points + (cast ? (k.has(2) ? 55 : 45) : 0) + 8 * take,
+              points + (cast ? (k.has(2) ? 55 : 45) : 0) + 8 * take,
             ),
       },
       {

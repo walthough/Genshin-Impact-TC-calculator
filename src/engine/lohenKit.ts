@@ -18,7 +18,10 @@ export default {
     burst: { label: "Manifest Judgment" },
   },
   fields: {
-    mode: ageField("Masterstroke entry without swap"),
+    mode: ageField("Masterstroke entry"),
+    swapped: countField("Left field since entry", 0, 1),
+    gap2: ageField("First to second hit interval"),
+    gap3: ageField("Second to third hit interval"),
     extension: { label: "Earned extension (s)", initial: 0, min: 0 },
     uses: countField("Previous Etched casts", 0, 5),
     joy: countField("Joy", 0, 100),
@@ -52,7 +55,7 @@ export default {
         ? kit.boostedParameters("combat2")
         : kit.talent("combat2").parameters,
       q = kit.talent("combat3").parameters;
-    const live = !skill && within(s.mode, e.param12 + s.extension),
+    const live = !skill && !s.swapped && within(s.mode, e.param12 + s.extension),
       limit = kit.has(6) ? 5 : 3,
       cap = kit.has(1) ? 300 : 100;
     const etched = live && a === "etched" && s.joy === 100 && s.uses < limit,
@@ -76,10 +79,23 @@ export default {
       );
     if (live) for (const p of packets) p.element = "Cryo";
     const basic = live && ["normal", "charged"].includes(packets[0]?.kind);
-    const joyHits =
+    let joyHits =
       basic && !within(s.lastJoy, 0.1)
         ? Math.min(s.eligible || (a === "charged" ? 2 : 1), packets.length)
         : 0;
+    if (basic && packets.length > 1 && s.gap2 >= 0) {
+      // Only count hits with known spacing. A blocked hit does not restart the ICD.
+      let elapsed = s.lastJoy < 0 ? Infinity : s.lastJoy;
+      joyHits = 0;
+      for (const gap of [0, s.gap2, s.gap3].slice(0, packets.length)) {
+        if (gap < 0) break;
+        elapsed += gap;
+        if (elapsed + Number.EPSILON >= 0.1) {
+          joyHits++;
+          elapsed = 0;
+        }
+      }
+    }
     const follow =
       basic && kit.has(2) && within(s.blade, 4) && !within(s.follow, 4);
     if (follow) packets.push(talentHit("Evilsbane Blade", "proc", "Cryo", 5));

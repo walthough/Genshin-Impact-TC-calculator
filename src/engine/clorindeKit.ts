@@ -9,7 +9,7 @@ import {
 } from "./characterCombatDefinition";
 const attacks = physicalAttacks([[1], [2], [3, 4], [5, 6, 7], [10]], 13, [11]);
 export default {
-  stats: ["atk", "hp", "healingBonus"],
+  stats: ["atk", "hp", "hpPercent", "healingBonus"],
   actions: {
     ...attacks.actions,
     skill: { label: "Enter Night Vigil" },
@@ -75,6 +75,7 @@ export default {
         : live
           ? 0
           : external;
+    const surplus = Math.max(0, healing - bond) * s.hp;
     const after = Math.max(0, Math.min(2, bond + gain - healing));
     const crit = a4
       ? Math.min(
@@ -127,9 +128,10 @@ export default {
     facts.push(
       { label: "Night Vigil", value: live ? "Active" : "Inactive" },
       { label: "Bond after action", value: after * 100, unit: "%" },
+      { label: "Healing after Bond", value: surplus },
       {
-        label: "Healing after Bond",
-        value: Math.max(0, healing - bond) * s.hp,
+        label: "HP restored",
+        value: Math.min(surplus, (s.hp * (100 - s.hpPercent)) / 100),
       },
       { label: "A4 stacks", value: crit },
       { label: "Flat Electro bonus", value: flat },

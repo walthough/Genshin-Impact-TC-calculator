@@ -148,7 +148,7 @@ export default {
       { label: "Beacons", value: after },
       {
         label: "Beacon lifetime remaining",
-        value: !after ? 0 : generated ? life : life - s.created,
+        value: !after ? 0 : generated > overflow ? life : life - s.created,
         unit: "s",
       },
       {

@@ -41,6 +41,12 @@ export default {
     vortex: countField("Wandering Vortex present", 0, 1),
     created: ageField("Last Wandering Vortex generation"),
     blast: ageField("Last Wandering Vortex explosion"),
+    targets: { ...countField("Enemies hit by this attack", 1), min: 1 },
+    healHp: {
+      label: "Max HP at previous C1 heal (0 uses current)",
+      initial: 0,
+      min: 0,
+    },
     lead: countField("Unspent Lead Vocal", 25, 25),
     chorus: countField("Unspent Chorus", 10, 10),
   },
@@ -63,7 +69,7 @@ export default {
         : 0,
       hp = s.hp + s.baseHp * 0.2 * stacks,
       low = kit.has(4) && s.recipient < 40,
-      atk = kit.has(1) && (heal || within(s.heal, 5)) ? 0.008 * hp : 0,
+      atk = kit.has(1) && (heal || within(s.heal, 5)) ? 0.008 * (heal ? hp : s.healHp || hp) : 0,
       a1 = kit.talent("passive1").unlocked,
       generated = a1 && song && (a === "generate" || (skill && !!s.convert)),
       wandering =
@@ -96,8 +102,9 @@ export default {
       chorus = vocal ? (skill ? 10 : s.chorus) : 0,
       consume =
         (ally || packets.length > 0) &&
-        stellar === wandering &&
-        (onField ? lead : chorus) > 0,
+        stellar === wandering
+          ? Math.min(s.targets, onField ? lead : chorus)
+          : 0,
       flat = consume
         ? Math.min(25000, Math.max(0, hp - 40000)) * (stellar ? 0.26 : 0.14)
         : 0;
@@ -192,12 +199,13 @@ export default {
         },
         {
           label: "Lead Vocal remaining",
-          value: lead - Number(consume && onField),
+          value: lead - (onField ? consume : 0),
         },
         {
           label: "Chorus remaining",
-          value: chorus - Number(consume && !onField),
+          value: chorus - (onField ? 0 : consume),
         },
+        { label: "Vocal stacks consumed", value: consume },
         { label: "Added damage", value: flat },
         {
           label: wandering

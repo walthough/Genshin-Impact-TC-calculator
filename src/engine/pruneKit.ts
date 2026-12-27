@@ -30,7 +30,12 @@ export default {
     refund: ageField("Last refund"),
     bounce: countField("Nearby second target", 0, 1),
     rally: ageField("Last converted hit"),
-    snapshot: { label: "ATK at prior Rally grant", initial: 2000, min: 0 },
+    excluded: {
+      label: "ATK from stat-based buffs included in total",
+      initial: 0,
+      min: 0,
+    },
+    snapshot: { label: "Eligible ATK at prior Rally grant", initial: 2000, min: 0 },
     hex: countField("Secret Rite and triggering Hexerei ally", 0, 1),
     witch: ageField("Last eligible Hexerei reaction"),
     six: ageField("Last reaction under Rally"),
@@ -81,8 +86,9 @@ export default {
       : 0;
     const rally =
       kit.talent("passive2").unlocked && (hammer || within(s.rally, 5));
+    if (s.excluded > s.atk) throw RangeError("Excluded ATK exceeds total ATK");
     const snapshot = hammer
-      ? atk + (after - stacks) * 0.05 * s.baseAtk
+      ? atk - s.excluded + (after - stacks) * 0.05 * s.baseAtk
       : s.snapshot;
     const reaction = a === "reaction" && rally;
     return {
@@ -90,6 +96,7 @@ export default {
       swirl,
       onField: !((bell && s.away) || a === "reaction"),
       facts: [
+        { label: "Anemo particles", value: a === "skill" ? 5 : 0 },
         { label: "Kick unlocked", value: Number(a === "skill" && !!element) },
         {
           label: "Hunter-Seeker remaining",

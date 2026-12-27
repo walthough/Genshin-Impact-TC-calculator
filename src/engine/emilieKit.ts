@@ -28,6 +28,7 @@ export default {
     age: ageField("Deployed Case age before event or stow"),
     levelTwo: countField("Case reached level 2 (1 yes)", 0, 1),
     last: ageField("Time on field since last collection"),
+    queued: countField("Observed Scents collected on Case return", 0, 9),
     stock: countField("Unspent Scent in Case", 0, 1),
     burnAge: ageField("Previous Burning Scent"),
     extraAge: ageField("Previous C1 Scent"),
@@ -105,17 +106,20 @@ export default {
       (action === "burn" && (deployed || burst) && !within(s.burnAge, 2));
     const collect = deployed && !burst && (generated || action === "collect");
     const stock = skill || !existing || s.last >= 8 ? 0 : s.stock;
-    const pair = collect && stock === 1;
-    if (pair && upgraded && kit.talent("passive1").unlocked)
-      packets.push(talentHit("Cleardew Cologne", "proc", "Dendro", 6));
-    const level = burst ? 3 : !deployed ? 0 : upgraded || pair ? 2 : 1;
+    const total = stock + (restore ? s.queued : Number(collect));
+    const pairs = Math.floor(total / 2);
+    const colognes = pairs - Number(!upgraded && pairs > 0);
+    if (kit.talent("passive1").unlocked)
+      for (let i = 0; i < colognes; i++)
+        packets.push(talentHit(i ? "Cleardew Cologne " + (i + 1) : "Cleardew Cologne", "proc", "Dendro", 6));
+    const level = burst ? 3 : !deployed ? 0 : upgraded || pairs ? 2 : 1;
     const trigger = packets.some(
       (p) => p.kind === "skill" || p.kind === "burst" || p.kind === "proc",
     );
     facts.push(
       { label: "Case level after event", value: level },
       { label: "New Scents", value: Number(generated) },
-      { label: "Unspent Scents", value: pair ? 0 : stock + Number(collect) },
+      { label: "Unspent Scents", value: total % 2 },
       { label: "Burning Pyro RES bonus", value: level ? 85 : 0, unit: "%" },
       {
         label: "C2 applied or refreshed",
@@ -155,7 +159,7 @@ export default {
           when: (c) =>
             within(s.shred, 10) ||
             (c.actor === "emilie" &&
-              c.kind === "skill" &&
+              (c.kind === "skill" || c.kind === "proc") &&
               (c.kindIndex ?? 0) > 0),
           effect: () => ({ modifiers: { resReduction: 0.3 } }),
         }),

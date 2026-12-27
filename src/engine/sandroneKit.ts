@@ -24,7 +24,7 @@ export default {
     power: { label: "Decoding Power", initial: 0, min: 0, max: 100 },
     hot: countField("Already in Overdrive", 0, 1),
     gain: { label: "Unmodified power gained this attack", initial: 0, min: 0 },
-    lost: { label: "Power decrease this repair", initial: 0, min: 0 },
+    lost: { label: "Observed power loss during Hover or repair", initial: 0, min: 0 },
     partial: {
       label: "Previous loss toward next stack",
       initial: 0,
@@ -53,7 +53,7 @@ export default {
     const a1 = kit.talent("passive1").unlocked,
       stacks = a1 && within(s.last, 60) ? s.tactics : 0;
     const spend = a === "burst" && r.active ? stacks : 0;
-    const loss = a === "repair" ? Math.min(s.power, s.lost) : 0;
+    const loss = a === "repair" || a === "skill" ? Math.min(s.power, s.lost) : 0;
     const power = Math.min(
       100,
       s.power - loss + (decoding ? s.gain * (kit.has(1) ? 0.5 : 1) : 0),

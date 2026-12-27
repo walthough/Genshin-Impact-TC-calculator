@@ -34,6 +34,11 @@ export default {
       initial: 0,
       min: 0,
     },
+    shieldAtk: {
+      label: "Total ATK at shield creation (0 uses cast total or snapshot)",
+      initial: 0,
+      min: 0,
+    },
     elemental: ageField("Active elemental hit during Grace"),
     owner: countField(
       "Ally element (0 Nicole, 1 Pyro, 2 Hydro, 3 Cryo, 4 Electro, 5 Anemo, 6 Geo, 7 Dendro)",
@@ -114,8 +119,9 @@ export default {
     const spend = proj
       ? 0
       : Math.min(uses, (1 + s.targets) * (ally ? 1 : packets.length));
-    const shield = live ? snapshot * e.param2 + e.param3 : 0;
-    const shred = kit.has(2) && guided ? 0.25 : 0,
+    const shieldSource = s.shieldAtk || (skill ? s.atk : snapshot);
+    const shield = live ? shieldSource * e.param2 + e.param3 : 0;
+    const shred = kit.has(2) && (guided || (self && element === "Pyro")) ? 0.25 : 0,
       ignore = kit.has(6) && guided ? 0.4 : 0;
     return {
       packets,

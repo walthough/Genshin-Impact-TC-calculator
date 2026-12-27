@@ -139,6 +139,19 @@ export default {
           value: 100 * shred,
           unit: "%",
         },
+        {
+          label: "Coda window remaining after cooldown",
+          value: Math.max(
+            0,
+            (summon ? 6 : live ? 6 - s.summon : 0) -
+              (a === "coda" && ready
+                ? e.param13
+                : within(s.last, e.param13)
+                  ? e.param13 - s.last
+                  : 0),
+          ),
+          unit: "s",
+        },
         { label: "Coda cooldown", value: e.param13, unit: "s" },
         { label: "Skill cooldown", value: e.param12, unit: "s" },
         { label: "Burst cooldown", value: q.param6, unit: "s" },

@@ -7,6 +7,7 @@ import {
   type CombatAdapter,
   type Fact,
 } from "./characterCombatDefinition";
+import { swirlFields, swirlRadiance } from "./cryoRadiance";
 const attacks = physicalAttacks([[1], [2], [3, 3], [4], [5], [6]], 9, [7]);
 export default {
   stats: ["atk", "baseAtk", "em"],
@@ -24,7 +25,7 @@ export default {
     last: ageField("Unspent Lv. 3 Transpose window"),
     wind: countField("Other Anemo or Cryo allies", 0, 3),
     others: countField("Other elements", 0, 3),
-    swirlAge: ageField("Party Stellar Swirl"),
+    ...swirlFields,
     stellar: { label: "Other Stellar Swirl bonus (%)", initial: 0, min: 0 },
     ...Object.fromEntries(
       Array.from({ length: 6 }, (_, i) => [
@@ -48,7 +49,7 @@ export default {
       cast = a === "skill",
       burst = a === "burst",
       transpose = a === "transpose" && k.has(6) && within(s.last, 5);
-    const radiant = within(s.swirlAge, 8),
+    const radiant = swirlRadiance(s),
       factor =
         radiant && k.talent("passive2").unlocked ? (k.has(4) ? 3 : 1) : 0;
     const prior = Array.from({ length: 6 }, (_, i) => s["stack" + i]).filter(
@@ -112,6 +113,10 @@ export default {
     const exit = sword && s.uses + 1 === limit;
     const gain = burst ? 4 : pinion ? (a === "charged" ? 2 : 1) : 0;
     facts.push(
+      {
+        label: "Next Sword level",
+        value: cast ? 1 : live && !exit ? Math.min(3, level + Number(sword)) : 0,
+      },
       { label: "Sword level used", value: sword ? level : 0 },
       {
         label: "Essence after",

@@ -10,7 +10,7 @@ import {
 
 const attacks = physicalAttacks([[1], [2], [3], [4, 4], [5], [6]], 9, [7]);
 export default {
-  stats: ["atk", "hp", "healingBonus"],
+  stats: ["atk", "hp", "hpPercent", "healingBonus"],
   actions: {
     ...attacks.actions,
     skill: { label: "All Is Ash" },
@@ -117,6 +117,10 @@ export default {
       facts.push(
         { label: "Healing before Bond", value: healing },
         { label: "Healing after Bond", value: healing - debt },
+        {
+          label: "HP restored",
+          value: Math.min(healing - debt, (s.hp * (100 - s.hpPercent)) / 100),
+        },
         { label: "Skill cooldown reset", value: 1 },
         { label: "Energy cost", value: q.param6 },
         {

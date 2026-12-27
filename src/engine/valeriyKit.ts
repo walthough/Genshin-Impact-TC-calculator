@@ -31,7 +31,12 @@ export default {
     directive: ageField("Previous mortar"),
     paid: { label: "Momentum paid then", initial: 40, min: 40, max: 130 },
     spent: countField("Directive stacks spent", 0, 15),
-    targets: countField("Enemies hit by ally", 1),
+    targets: { ...countField("Enemies hit by this attack", 1), min: 1 },
+    shieldAtk: {
+      label: "ATK at shield creation (0 uses current)",
+      initial: 0,
+      min: 0,
+    },
     stellar: countField("Ally hit is Stellar-Conduct", 0, 1),
     off: countField("Shell while off-field", 0, 1),
     mark: ageField("Last C6 hit on target"),
@@ -72,8 +77,9 @@ export default {
       k.has(2) && shield
         ? Math.min(20, (skill ? 0 : s.excess) + (s.momentum === cap ? gain : 0))
         : 0;
+    const shieldAtk = skill ? s.atk : s.shieldAtk || s.atk;
     const absorption = shield
-      ? (e.param2 + 0.08 * extra) * s.atk + e.param3
+      ? (e.param2 + 0.08 * extra) * shieldAtk + e.param3
       : 0;
     const prior = within(s.directive, n.param10) ? n.param9 - s.spent : 0;
     const flat = (paid: number) =>
@@ -84,7 +90,7 @@ export default {
       packets[0]?.element === "Electro" && !(shell && s.off) && !s.field;
     const consumed = Math.min(
       prior,
-      ally ? (!s.field || s.stellar ? s.targets : 0) : self ? 1 : 0,
+      self || (ally && (!s.field || s.stellar)) ? s.targets : 0,
     );
     const left = mortar ? n.param9 : prior - consumed;
     const mark = k.has(6) && within(s.mark, 7);
@@ -93,6 +99,7 @@ export default {
         label: "Momentum left",
         value: mortar ? 0 : Math.min(cap, s.momentum + gain),
       },
+      { label: "Converted excess", value: extra },
       { label: "Shield capacity", value: absorption },
       { label: "Against Electro", value: 2.5 * absorption },
       { label: "Party EM", value: k.has(2) && recent ? 100 : 0 },

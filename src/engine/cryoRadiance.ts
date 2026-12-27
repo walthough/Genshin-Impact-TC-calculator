@@ -7,10 +7,19 @@ import {
   type Packet,
 } from "./characterCombatDefinition";
 import { revelationFields } from "./electroRevelation";
+export const swirlFields = {
+  swirlAge: ageField("Last party Stellar Swirl"),
+  songEntry: countField("Entered Swirl Radiance during Vodyanitsa’s A1 Song", 0, 1),
+};
+
+export function swirlRadiance(s: Inputs) {
+  return within(s.swirlAge, s.songEntry ? 12 : 8);
+}
+
 export const radianceFields = {
   field: revelationFields.field,
   applications: revelationFields.applications,
-  swirlAge: ageField("Last party Stellar Swirl"),
+  ...swirlFields,
   stellar: { label: "Other Stellar Glimmer DMG bonus (%)", initial: 0, min: 0 },
 };
 export function radiance(
@@ -19,7 +28,7 @@ export function radiance(
   bonus: number,
   elevation: number,
 ) {
-  const swirl = !s.field && within(s.swirlAge, 8);
+  const swirl = !s.field && swirlRadiance(s);
   const active = !!s.field || swirl;
   const baseBonus = Math.min(0.14, 0.00007 * atk);
   function hit(label: string, conduct: number, wind: number): Packet {

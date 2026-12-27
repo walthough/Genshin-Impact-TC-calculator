@@ -17,6 +17,7 @@ export default {
     hold: { label: "Early hold release" },
     finish: { label: "Finisher Frame" },
     tick: { label: "Mark tick" },
+    series: { label: "Focused Impression ticks at fixed stats" },
     defeat: { label: "Marked enemy defeated" },
     burst: { label: "Newsflash cast" },
     field: { label: "Newsflash damage tick" },
@@ -32,6 +33,7 @@ export default {
     targets: countField("Enemies photographed", 1, 5),
     mark: ageField("Target mark age"),
     focused: countField("Focused Impression (1 yes)", 0, 1),
+    hits: { label: "Observed Focused ticks", initial: 8, min: 8, max: 9, step: 1 },
     defeats: countField("Prior A1 triggers in last 12s", 0, 4),
     buff: ageField("C2 photo age"),
     prior: countField("Enemies in C2 photo", 0, 5),
@@ -101,6 +103,9 @@ export default {
         );
       }
     }
+    if (action === "series")
+      for (let i = 1; i <= s.hits; i++)
+        packets.push(talentHit("Focused tick " + i, "skill", "Cryo", e.param6));
     if (action === "tick" && marked)
       packets.push(
         talentHit(

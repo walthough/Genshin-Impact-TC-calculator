@@ -23,6 +23,8 @@ export default {
   fields: {
     er: { label: "Energy Recharge (%)", initial: 100, min: 100 },
     burst: ageField("Hunter’s Advance"),
+    fieldHit: ageField("Previous field tick this Burst"),
+    maulHit: ageField("Previous maul this Burst"),
     mark: ageField("Target’s Hunter’s Mark"),
     precision: ageField("Hunter’s Precision"),
     second: ageField("Second Precision stack"),
@@ -39,8 +41,8 @@ export default {
     const skill = action === "press" || action === "hold",
       duration = q.param3 + (kit.has(2) ? 6 : 0);
     const live = within(s.burst, duration),
-      field = action === "field" && live,
-      maul = action === "maul" && live;
+      field = action === "field" && live && !within(s.fieldHit, 2),
+      maul = action === "maul" && live && !within(s.maulHit, 2);
     const onField =
       !!s.active || !["reaction", "maul", "field"].includes(action);
     const marked = within(s.mark, e.param4),
