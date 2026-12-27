@@ -9,6 +9,7 @@ import {
   type CombatAdapter,
   type Fact,
 } from "./characterCombatDefinition";
+const sources = ["Varka", "Ally 1", "Ally 2", "Ally 3"];
 const plain = physicalAttacks(
   [[1], [3, 2], [5, 4], [6, 7], [8, 9]],
   13,
@@ -39,6 +40,19 @@ export default {
     hits: countField("Previous cooldown reductions this mode", 0, 15),
     spent: countField("Charges spent this mode", 0, 3),
     chain: countField("Perform immediate C6 follow-up", 0, 1),
+    saved: { label: "External special recharge saved (s)", initial: 0, min: 0 },
+    ...Object.fromEntries(
+      sources.flatMap((source, i) => [
+        ["trigger" + i, countField(source + " Swirl before hit", 0, 1)],
+        ["grant" + i, ageField(source + " previous Oath grant")],
+      ]),
+    ),
+    ...Object.fromEntries(
+      absorbableElements.map((el) => [
+        "age" + el,
+        ageField("Varka C4 " + el + " Swirl"),
+      ]),
+    ),
     first: ageField("First Oath"),
     second: ageField("Second Oath"),
     third: ageField("Third Oath"),
@@ -77,12 +91,20 @@ export default {
     const a1 = k.talent("passive1").unlocked,
       scale = live && a1 ? [1, 1.4, 2.2][pairs] : 1;
     if (live && basic) for (const p of packets) p.coefficient *= scale;
-    const stacks = k.talent("passive2").unlocked
+    const previous = k.talent("passive2").unlocked
       ? [s.first, s.second, s.third, s.fourth].filter((x) => within(x, 8))
           .length
       : 0;
+    const grants = k.talent("passive2").unlocked
+      ? sources.filter((_, i) => s["trigger" + i] && !within(s["grant" + i], 1))
+      : [];
+    const stacks = Math.min(4, previous + grants.length);
+    facts.push({
+      label: "Eligible Oath sources",
+      value: grants.join(", ") || "None",
+    });
     const cut = s.hex ? 1 : 0.5,
-      elapsed = live ? s.mode + s.hits * cut : 0;
+      elapsed = live ? s.mode + s.saved + s.hits * cut : 0;
     const available =
       live && element
         ? Math.max(
@@ -129,7 +151,19 @@ export default {
       live && element && normal
         ? Math.min(15 - s.hits, packets.length) * cut
         : 0;
-    const party = k.has(4) && s.swirled && within(s.swirlAge, 10) ? 0.2 : 0;
+    const boosted = new Set<string>(
+      absorbableElements.filter(
+        (el, i) =>
+          k.has(4) &&
+          (within(s["age" + el], 10) ||
+            (s.swirled === i + 1 && within(s.swirlAge, 10))),
+      ),
+    );
+    const party = boosted.size ? 0.2 : 0;
+    facts.push({
+      label: "C4 elements",
+      value: [...boosted].join(", ") || "None",
+    });
     facts.push(
       { label: "Right blade", value: right },
       {
@@ -173,9 +207,7 @@ export default {
                   ? Math.min(0.25, s.atk * 0.0001)
                   : 0) +
                 ((basic || special) && kind !== "proc" ? 0.075 * stacks : 0) +
-                (el === "Anemo" || el === absorbableElements[s.swirled - 1]
-                  ? party
-                  : 0),
+                (el === "Anemo" || boosted.has(el) ? party : 0),
             },
           }),
         }),

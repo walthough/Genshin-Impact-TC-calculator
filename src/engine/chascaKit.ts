@@ -37,6 +37,19 @@ export default {
     success: countField("Non-guaranteed conversion succeeded", 1, 1),
     roll2: countField("Shell 2 ally index (zero-based)", 0, 2),
     roll3: countField("Shell 3 or passive ally index (zero-based)", 0, 2),
+    ...Object.fromEntries(
+      Array.from({ length: 6 }, (_, i) => [
+        "soul" + (i + 1),
+        {
+          label: "Soulseeker " + (i + 1) + " (−1 default, 0 Anemo, 1–3 ally)",
+          initial: -1,
+          min: -1,
+          max: 3,
+          step: 1,
+        },
+      ]),
+    ),
+    landed: countField("First Soulseekers hitting the target", 6, 6),
     fatal: ageField("Last Fatal Rounds grant"),
     spent: countField("Grant already spent", 0, 1),
     active: countField("Active during Nightsoul Burst", 1, 1),
@@ -134,8 +147,16 @@ export default {
       );
     if (burst) {
       packets.push(talentHit("Galesplitting", "burst", "Anemo", q.param1));
+      let radiant = 0, landedRadiant = 0;
       for (let i = 0; i < 6; i++) {
-        const element = team.at(Math.floor(i / 2)) ?? "Anemo";
+        const choice = s["soul" + (i + 1)];
+        const element = choice < 0
+          ? team.at(Math.floor(i / 2)) ?? "Anemo"
+          : choice === 0 ? "Anemo" : team[choice - 1];
+        if (!element) throw RangeError("Choose a present Soulseeker ally");
+        if (element !== "Anemo") radiant++;
+        if (i >= s.landed) continue;
+        if (element !== "Anemo") landedRadiant++;
         packets.push(
           talentHit(
             "Soulseeker " + (i + 1),
@@ -144,11 +165,13 @@ export default {
             element === "Anemo" ? q.param2 : q.param3,
           ),
         );
-        if (!i && types && kit.has(4))
+        if (element !== "Anemo" && landedRadiant === 1 && kit.has(4))
           packets.push(talentHit("C4 explosion", "charged", element, 4));
       }
+      if (radiant !== 2 * team.length)
+        throw RangeError("Expected two Radiant shells per eligible teammate");
       facts.push(
-        { label: "Energy restored", value: kit.has(4) ? 3 * team.length : 0 },
+        { label: "Energy restored", value: kit.has(4) ? 1.5 * landedRadiant : 0 },
         { label: "Energy cost", value: q.param5 },
         { label: "Burst cooldown", value: q.param4, unit: "s" },
       );

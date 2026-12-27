@@ -33,6 +33,7 @@ export default {
     moon: countField("Moonridge Dew", 0, 3),
     grants: countField("Moonridge grants this 18s window", 0, 3),
     ripple: ageField("Ripple cast"),
+    lastTick: ageField("Previous Ripple hit this cast"),
     points: { label: "Prior Gravity", initial: 0, min: 0, max: 60 },
     seconds: {
       label: "Qualifying Gravity accumulation (s)",
@@ -75,6 +76,12 @@ export default {
         ? ((s.seconds * e.param7) / e.param6) * (kit.has(2) ? 1.34 : 1)
         : 0;
     const full = gain > 0 && s.points + gain >= e.param8;
+    if (full)
+      facts.push({
+        label: "Qualifying time after Interference (enter separately)",
+        value: s.seconds * Math.max(0, (s.points + gain - e.param8) / gain),
+        unit: "s",
+      });
     const proc = full || (cast && kit.has(1) && !within(s.instant, 15));
     const c1 = proc && kit.has(1) && !!s.gleam;
     const prior = kit.has(2) && within(s.shine, 8),
@@ -134,7 +141,7 @@ export default {
         { label: "Skill cooldown", value: e.param10, unit: "s" },
       );
     }
-    if (action === "tick" && live)
+    if (action === "tick" && live && !within(s.lastTick, 2))
       packets.push(
         talentHit("Gravity Ripple", "skill", "Hydro", e.param2, "hp"),
       );
@@ -183,6 +190,10 @@ export default {
       {
         label: "Verdant Dew remaining",
         value: s.dew - Number(cleanse && !!s.dew),
+      },
+      {
+        label: "Moonridge grants this window",
+        value: s.grants + Number(grant),
       },
       {
         label: "Moonridge Dew remaining",

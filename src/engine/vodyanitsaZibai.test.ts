@@ -146,3 +146,22 @@ it.each(["vodyanitsa", "zibai"])("evaluates all %s actions at C6", (slug) => {
         expect(Number.isFinite(f.value)).toBe(true);
   }
 });
+it("credits only outstanding whole seconds before checking Stride", () => {
+  const s = { credited: 1, points: 60 };
+  expect(z("stride", 0, { ...s, mode: 1.999 }).packets).toHaveLength(0);
+  expect(z("stride", 0, s).packets).toHaveLength(2);
+  expect(fact(z("stride", 6, s), "Lunar elevation")).toBeCloseTo(8);
+  expect(fact(z("reaction", 6, { ...s, credited: 2 }), "Radiance after")).toBe(
+    60,
+  );
+  expect(() => z("tick", 0, s)).toThrow(/credited/);
+  expect(() => z("stride", 0, { credited: 3 })).toThrow(/credited/);
+});
+it("continues a protected fourth normal through Stride and wraps to one", () => {
+  expect(fact(z("stride", 3, { next: 4 }), "Next normal after")).toBe(1);
+  expect(fact(z("stride", 4, { next: 4 }), "Next normal after")).toBe(4);
+  const p = z("continue", 4, { next: 4, gleam: 1, splendor: 1 });
+  expect(p.packets).toHaveLength(2);
+  expect(fact(p, "Next normal after")).toBe(1);
+  expect(fact(p, "Splendor after")).toBe(0);
+});

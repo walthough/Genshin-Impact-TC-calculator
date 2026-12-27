@@ -1,3 +1,4 @@
+import { travelFields, travelCost } from "./nightsoulTravel";
 import {
   ageField,
   countField,
@@ -19,7 +20,13 @@ export default {
     transmit: { label: "Nightsoul Transmission" },
   },
   fields: {
-    points: countField("Current Nightsoul", 0, 40),
+    ...travelFields,
+    points: { label: "Current Nightsoul", initial: 0, min: 0, max: 40 },
+    charges: countField("Base Skill charges before recharge", 2, 2),
+    recharge: { label: "Seconds elapsed on base recharge", initial: 0, min: 0 },
+    bonusSpent: countField("Extra Tap already spent", 0, 1),
+    exited: countField("Passion ended early out of combat", 0, 1),
+    fuel: countField("Onrush maintained by Phlogiston", 0, 1),
     passion: ageField("Active Fiery Passion"),
     apex: countField("Apex Drive still open", 0, 1),
     fromPassion: countField("Apex from enhanced plunge", 1, 1),
@@ -36,12 +43,21 @@ export default {
     const n = k.talent("combat1").parameters,
       e = k.talent("combat2").parameters,
       q = k.talent("combat3").parameters;
-    const live = within(s.passion, 15) && s.points > 0,
+    if (s.travel && !s.onrush)
+      throw new RangeError("Travel cost requires Sudden Onrush");
+    const travel = travelCost(s, k.has(1) ? 30 : 0);
+    const live = within(s.passion, 15) && travel.points > 0 && !s.exited,
       apex = !!s.apex && (!!s.fromPassion || k.has(2)),
       short = a === "burst" && apex,
       kick = a === "burst" && !short;
     const rush = a === "skill" || a === "hold",
       transmit = a === "transmit" && !within(s.last, 10);
+    const restored = Math.min(2 - s.charges, Math.floor(s.recharge / e.param5));
+    const available = s.charges + restored;
+    const bonus = live && !s.bonusSpent;
+    const spend = rush && !(a === "skill" && bonus);
+    if (spend && !available)
+      throw new RangeError("No base Skill charge available");
     const land = a === "low" || a === "high",
       ground = land || short,
       enter = land && (live || k.has(2));
@@ -79,7 +95,7 @@ export default {
           ? 0
           : Math.min(
               e.param4,
-              s.points + (rush || transmit ? 20 : land ? 25 : 0),
+              travel.points + (rush || transmit ? 20 : land ? 25 : 0),
             );
     const passion = kick || (land ? points === e.param4 : live);
     const pct = k.talent("passive2").unlocked
@@ -96,6 +112,17 @@ export default {
     return {
       packets,
       facts: [
+        ...travel.facts,
+        { label: "Base charges left", value: available - Number(spend) },
+        {
+          label: "Recharge progress",
+          value: available === 2 ? 0 : s.recharge - restored * e.param5,
+          unit: "s",
+        },
+        {
+          label: "Extra Tap left",
+          value: Number(passion && (!live || (bonus && a !== "skill"))),
+        },
         { label: "Nightsoul left", value: points },
         { label: "Fiery Passion after", value: Number(passion) },
         { label: "Extra Tap granted", value: Number(passion && !live) },

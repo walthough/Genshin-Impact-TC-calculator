@@ -1,3 +1,4 @@
+import { travelFields, travelCost } from "./nightsoulTravel";
 import {
   ageField,
   countField,
@@ -23,7 +24,20 @@ export default {
     burst: { label: "Super Shark Missile" },
   },
   fields: {
-    points: countField("Remaining Nightsoul", 0, 60),
+    ...travelFields,
+    points: { label: "Remaining Nightsoul", initial: 0, min: 0, max: 60 },
+    combat: countField("In combat", 1, 1),
+    liquid: countField(
+      "Water or liquid Phlogiston (1 outside Natlan, 2 inside)",
+      0,
+      2,
+    ),
+    combined: {
+      label: "Observed combined C1 + liquid discount (%)",
+      initial: -1,
+      min: -1,
+      max: 100,
+    },
     fuel: countField("Using Phlogiston", 0, 1),
     transferAge: ageField("Prior transmission"),
     momentum: countField("Wave Momentum", 0, 3),
@@ -44,7 +58,14 @@ export default {
     const n = kit.talent("combat1").parameters,
       e = kit.talent("combat2").parameters,
       q = kit.talent("combat3").parameters;
-    const ride = !!(s.points || s.fuel),
+    const terrain = [0, 35, 75][s.liquid];
+    const c1 = kit.has(1) && !s.combat;
+    if (s.travel && terrain && c1 && s.combined < 0)
+      throw new RangeError("Enter the observed combined travel discount");
+    if (s.fuel && s.liquid === 1)
+      throw new RangeError("Phlogiston requires Natlan");
+    const travel = travelCost(s, c1 ? (terrain ? s.combined : 30) : terrain);
+    const ride = !!(travel.points || s.fuel),
       start = a === "skill" || (a === "transfer" && !within(s.transferAge, 10)),
       end = a === "end",
       contact = ride && a === "contact" && !within(s.contactAge, 0.7);
@@ -68,7 +89,7 @@ export default {
         )
       : 0;
     const packets = ride ? [] : attacks.packets(a, n, "Hydro"),
-      facts: Fact[] = [];
+      facts: Fact[] = travel.facts;
     if (!ride && a === "charged") {
       packets.push(talentHit("Charged", "charged", "Hydro", n.param4));
       facts.push({ label: "Stamina", value: n.param5 });
@@ -111,7 +132,7 @@ export default {
             ? a === "skill"
               ? 60
               : 40
-            : Math.min(e.param5, s.points + grant + (pick ? 20 : 0)),
+            : Math.min(e.param5, travel.points + grant + (pick ? 20 : 0)),
       },
       {
         label: "Momentum",

@@ -22,7 +22,9 @@ it("separates Hold followup and checks both timed EM sources", () => {
   const s = { points: 25, roll: 1, night: 9.99, burstAge: 14.99, refund: 8 };
   const v = p("hold", 6, s);
   expect(v.packets.map((x) => x.base)).toEqual([1667, 1200]);
-  expect(fact(v, "Healing per member")).toBeCloseTo(380 * 0.252 + 63.7989);
+  expect(fact(v, "Healing per member")).toBeCloseTo(
+    2 * (380 * 0.252 + 63.7989),
+  );
   expect(fact(v, "Energy restored")).toBe(6);
   expect(p("tap", 6, s).packets).toHaveLength(1);
   const plain = p("tap", 6, { ...s, night: 10, burstAge: 15, refund: 7.99 });

@@ -29,6 +29,11 @@ export default {
     refund: ageField("Last C1 Energy recovery"),
     particle: ageField("Previous Electro Normal particle"),
     generated: countField("Particles generated this stance", 0, 5),
+    excludedAtk: {
+      label: "ATK excluded from ATK to EM conversion",
+      initial: 0,
+      min: 0,
+    },
     lunar: { label: "Other Lunar-Charged bonus (%)", initial: 0, min: 0 },
   },
   evaluate(kit, action, s) {
@@ -64,10 +69,13 @@ export default {
     const window = within(s.storm, 6),
       short = window && !s.used;
     const atk = s.atk + (kit.has(4) ? 0.2 * s.baseAtk : 0);
+    if (s.excludedAtk > s.atk)
+      throw RangeError("Excluded ATK exceeds total ATK before kit effects");
+    const eligible = atk - s.excludedAtk;
     const em = kit.talent("passive2").unlocked
       ? kit.has(4)
-        ? Math.min(220, 0.1 * atk)
-        : Math.min(160, 0.08 * atk)
+        ? Math.min(220, 0.1 * eligible)
+        : Math.min(160, 0.08 * eligible)
       : 0;
     const baseBonus = Math.min(0.14, atk * 0.00007);
     const bonus = s.gleam && kit.talent("passive1").unlocked ? 0.2 : 0;

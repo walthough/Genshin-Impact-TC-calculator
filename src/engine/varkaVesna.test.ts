@@ -103,3 +103,26 @@ it.each(["skirk", "valeriy", "varesa", "varka", "vesna"])(
     }
   },
 );
+it("checks each pre-hit Oath source once and caps stacks", () => {
+  const s = {
+    first: 2,
+    trigger0: 1,
+    grant0: 0.999,
+    trigger1: 1,
+    grant1: 1,
+    trigger2: 1,
+  };
+  expect(fact(v("n1", 0, s), "Oath stacks")).toBe(3);
+  expect(
+    fact(v("n1", 0, { ...s, grant0: 1, trigger3: 1 }), "Oath stacks"),
+  ).toBe(4);
+  expect(fact(v("n1", 0, s, 3), "Oath stacks")).toBe(0);
+});
+it("keeps overlapping C4 elements independent and accepts external recharge", () => {
+  const p = v("n2", 4, { ageElectro: 9.999, agePyro: 1 });
+  expect(p.packets.map((x) => +x.totalBonus.toFixed(2))).toEqual([0.3, 0.3]);
+  expect(
+    v("n2", 4, { ageElectro: 10, agePyro: 1 }).packets[1].totalBonus,
+  ).toBeCloseTo(0.1);
+  expect(v("winds", 0, { saved: 9 }).packets).toHaveLength(2);
+});

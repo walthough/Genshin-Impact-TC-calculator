@@ -22,6 +22,16 @@ export default {
   fields: {
     skillAge: ageField("Skill cast"),
     burstAge: ageField("Burst cast"),
+    barrierAtk: {
+      label: "ATK at prior shield creation (−1 uses current)",
+      initial: -1,
+      min: -1,
+    },
+    permutationAtk: {
+      label: "ATK eligible for EM sharing (−1 uses current)",
+      initial: -1,
+      min: -1,
+    },
     last: ageField("Previous Discharge"),
     cloud: countField("Thundercloud near Birgitta", 0, 1),
     particle: countField("Successful particle roll", 0, 1),
@@ -47,13 +57,15 @@ export default {
       sinceBurst = burst ? 0 : s.burstAge;
     const summon = Math.min(...[sinceSkill, sinceBurst].filter((t) => t >= 0));
     const barrier = kit.has(2) ? summon : sinceSkill;
-    const shield = within(barrier, e.param6) ? s.atk * e.param2 + e.param3 : 0;
+    const shieldAtk =
+      skill || (burst && kit.has(2)) || s.barrierAtk < 0 ? s.atk : s.barrierAtk;
+    const shield = within(barrier, e.param6) ? shieldAtk * e.param2 + e.param3 : 0;
     const carrier = kit.has(1) && within(barrier, 20);
     const bonus = carrier ? Math.min(0.5, s.atk * 0.00025) : 0,
       baseBonus = Math.min(0.14, s.atk * 0.00007);
     const em =
       kit.talent("passive2").unlocked && within(sinceBurst, 20)
-        ? s.atk * 0.06
+        ? (s.permutationAtk < 0 ? s.atk : s.permutationAtk) * 0.06
         : 0;
     function lunar(label: string, coefficient: number) {
       packets.push({

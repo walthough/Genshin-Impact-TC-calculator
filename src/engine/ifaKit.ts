@@ -1,3 +1,4 @@
+import { travelFields, travelCost } from "./nightsoulTravel";
 import {
   absorbableElements,
   ageField,
@@ -26,14 +27,16 @@ export default {
     rescue: { label: "Natlan emergency heal" },
   },
   fields: {
-    points: countField("Ifa Nightsoul points", 0, 80),
+    ...travelFields,
+    points: { label: "Ifa Nightsoul points", initial: 0, min: 0, max: 80 },
     others: countField("Total other party points"),
     fuel: countField("Phlogiston maintains hover", 0, 1),
     night: ageField("Nightsoul Burst"),
     burstAge: ageField("Compound Sedation Field"),
     refund: ageField("C1 refund"),
     roll: countField("C6 roll succeeds (50%)", 0, 1),
-    hit: countField("Supporting Fire connects", 1, 1),
+    hit: countField("Primary Supporting Fire connects", 1, 1),
+    extraHit: countField("C6 extra shot connects", 1, 1),
     aura: elementField("Mark element"),
     targets: countField("Eligible targets", 1),
     swirled: elementField("Swirl element"),
@@ -52,7 +55,8 @@ export default {
     const skill = action === "skill",
       swap = action === "swap" && !within(s.transmission, 10),
       burst = action === "burst";
-    const points = skill ? e.param4 : swap ? 32 : s.points;
+    const travel = travelCost(s, kit.has(6) && !s.combat ? 20 : 0);
+    const points = skill ? e.param4 : swap ? 32 : travel.points;
     const hover = points > 0 || !!s.fuel,
       land = hover && (action === "low" || action === "high");
     const fire =
@@ -60,7 +64,7 @@ export default {
       action === "hold" ||
       (hover && action.startsWith("n"));
     const packets = attacks.packets(fire ? "" : action, n, "Anemo"),
-      facts: Fact[] = [];
+      facts: Fact[] = travel.facts;
     const count = points + s.others;
     const rescue =
       kit.talent("passive1").unlocked && hover && !land
@@ -84,21 +88,20 @@ export default {
       facts.push({ label: "Cooldown on landing", value: e.param5, unit: "s" });
     if (fire) {
       if (!hover) throw new Error("Supporting Fire requires hover");
-      if (s.hit) {
+      const extra = kit.has(6) && action === "hold" && s.roll && s.extraHit;
+      if (s.hit)
         packets.push(talentHit("Tonicshot", "normal", "Anemo", e.param1));
-        if (kit.has(6) && action === "hold" && s.roll)
-          packets.push(talentHit("Additional shot", "normal", "Anemo", 1.2));
-      }
+      if (extra)
+        packets.push(talentHit("Additional shot", "normal", "Anemo", 1.2));
+      const hits = s.hit + Number(extra);
       facts.push(
         {
           label: "Healing per member",
-          value: s.hit
-            ? (em * e.param2 + e.param3) * (1 + s.healingBonus / 100)
-            : 0,
+          value: hits * (em * e.param2 + e.param3) * (1 + s.healingBonus / 100),
         },
         {
           label: "Energy restored",
-          value: s.hit && kit.has(1) && !within(s.refund, 8) ? 6 : 0,
+          value: hits && kit.has(1) && !within(s.refund, 8) ? 6 : 0,
         },
       );
     }

@@ -12,6 +12,8 @@ import {
   type Fact,
 } from "./characterCombatDefinition";
 const attacks = standardAttacks([[1], [2, 2], [3]], 6);
+// Both A1 ties and simultaneous enemy auras use this order, unlike field IDs.
+const priority = ["Pyro", "Hydro", "Electro", "Cryo"] as const;
 export default {
   stats: ["atk", "healingBonus"],
   actions: {
@@ -33,6 +35,9 @@ export default {
     gleam: countField("Ascendant Gleam", 0, 1),
     ...Object.fromEntries(
       absorbableElements.map((el) => [el, countField(el + " teammates", 0, 3)]),
+    ),
+    ...Object.fromEntries(
+      priority.map((el) => ["aura" + el, countField(el + " aura at conversion", 0, 1)]),
     ),
     flask: elementField("Stored Flask element"),
     filled: ageField("Flask filled"),
@@ -70,7 +75,7 @@ export default {
     const gleam = !!s.gleam;
     if (absorbableElements.reduce((sum, el) => sum + s[el], 0) > 3)
       throw RangeError("At most three elemental teammates");
-    const elements = absorbableElements
+    const elements = priority
       .filter((el) => s[el])
       .sort((a, b) => s[b] - s[a])
       .slice(
@@ -84,8 +89,10 @@ export default {
     const converted = burst || !live ? 0 : s.converted;
     if (converted > robots || (!gleam && converted))
       throw RangeError("Invalid converted robot count");
-    const element = absorbableElements[s.element - 1],
-      flask = absorbableElements[s.flask - 1];
+    const aura = priority.find((el) => s["aura" + el]);
+    const element =
+      (action === "convert" && aura) || absorbableElements[s.element - 1];
+    const flask = (action === "full" && aura) || absorbableElements[s.flask - 1];
     const full = action === "full" && !!flask,
       filled = full ? 0 : s.filled;
     if (action === "full" && !flask)
@@ -114,6 +121,8 @@ export default {
       packets.push(talentHit("Hidden Aces", "burst", "Anemo", q.param1));
     const convert =
       action === "convert" && live && gleam && !!element && converted < robots;
+    if (convert || full)
+      facts.push({ label: "Absorbed element", value: convert ? element! : flask! });
     if (action === "robot" && converted && element)
       for (let i = 1; i <= 1 + s.targets; i++)
         packets.push(

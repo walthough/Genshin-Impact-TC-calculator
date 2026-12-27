@@ -24,6 +24,7 @@ export default {
   fields: {
     gleam: countField("Ascendant Gleam", 0, 1),
     dew: countField("Verdant Dew", 0, 3),
+    moon: countField("Moonridge Dew", 0, 3),
     skillAge: ageField("Skill cast"),
     shred: ageField("Previous Skill hit on target"),
     last: ageField("Last Sanctuary attack this cast"),
@@ -37,7 +38,7 @@ export default {
     sixth: countField("Unspent C6 stacks", 0, 16),
     procs: countField("C6 procs this Sanctuary", 0, 8),
     sixthAge: ageField("Last C6 stack gain"),
-    targets: countField("Targets hit by party damage or Hold", 1),
+    targets: { ...countField("Targets hit by party damage or Hold", 1), min: 1 },
     heal: ageField("Last Threads heal"),
     refund: ageField("Last C4 recovery"),
     active: countField("Lauma active for Sanctuary attack", 0, 1),
@@ -48,7 +49,8 @@ export default {
       e = kit.talent("combat2").parameters,
       q = kit.talent("combat3").parameters;
     const packets = attacks.packets(action, n, "Dendro");
-    const hold = action === "hold" && s.dew > 0,
+    const dew = action === "hold" ? Math.min(3, s.dew + s.moon) : 0;
+    const hold = dew > 0,
       skill = action === "skill" || hold,
       burst = action === "burst";
     const age = skill ? 0 : s.skillAge,
@@ -56,7 +58,7 @@ export default {
     const sixth = pulse && kit.has(6) && s.procs < 8;
     const song = Math.min(
       3,
-      (within(s.songAge, e.param7) ? s.song : 0) + (hold ? s.dew : 0),
+      (within(s.songAge, e.param7) ? s.song : 0) + dew,
     );
     const convert = burst || (hold && !s.used && within(s.burstAge, 15));
     const gained = (burst ? q.param1 : 0) + (convert ? song * q.param2 : 0);
@@ -111,7 +113,7 @@ export default {
           hold ? e.param2 : e.param1,
         ),
       );
-    if (hold) lunar("Eternal Rest · Lunar", e.param3 * s.dew, spent > 0);
+    if (hold) lunar("Eternal Rest · Lunar", e.param3 * dew, spent > 0);
     if (pulse)
       packets.push({
         ...talentHit("Frostgrove Sanctuary", "skill", "Dendro", e.param4),
@@ -120,7 +122,9 @@ export default {
     if (sixth) lunar("Sanctuary · Lunar", 1.85, false);
     const stamina = kit.has(1) ? 0.6 : 1;
     const facts: Fact[] = [
-      { label: "Dew consumed", value: hold ? s.dew : 0 },
+      { label: "Dew consumed", value: dew },
+      { label: "Verdant Dew remaining", value: Math.max(0, s.dew - dew) },
+      { label: "Moonridge Dew remaining", value: s.moon - Math.max(0, dew - s.dew) },
       { label: "Moon Song remaining", value: convert ? 0 : song },
       { label: "Pale Hymn gained", value: gained + (sixth ? 2 : 0) },
       { label: "Pale Hymn spent", value: spent },

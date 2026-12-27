@@ -2,6 +2,7 @@ import { contributorDamage } from "./advanced";
 import {
   absorbableElements,
   ageField,
+  combatStats,
   countField,
   elementField,
   standardAttacks,
@@ -11,6 +12,7 @@ import {
   type Fact,
 } from "./characterCombatDefinition";
 const attacks = standardAttacks(3, 6);
+const allies = [1, 2, 3];
 export default {
   stats: ["atk", "em", "healingBonus"],
   actions: {
@@ -25,6 +27,19 @@ export default {
     expire: { label: "Uncollected snack expires" },
   },
   fields: {
+    ...Object.fromEntries(
+      allies.flatMap((i) => {
+        const id = "stellar" + i;
+        const label = "Stellar ally " + i + " ";
+        return [
+          [id, countField(label + "level (0 absent)", 0, 100)],
+          [id + "Em", { ...combatStats.em, label: label + "EM before Mizuki" }],
+          [id + "Rate", { ...combatStats.critRate, label: label + "CRIT Rate (%)" }],
+          [id + "Damage", { ...combatStats.critDamage, label: label + "CRIT DMG (%)" }],
+          [id + "Bonus", { label: label + "other reaction bonus (%)", initial: 0, min: 0 }],
+        ];
+      }),
+    ),
     age: ageField("Dreamdrifter start"),
     extensions: countField("Previous extensions", 0, 2),
     last: ageField("Last extension"),
@@ -91,6 +106,7 @@ export default {
         additionalScaling: enhanced ? [{ stat: "em", coefficient: 10 }] : [],
       });
     if (stellar) {
+      const teammates = allies.map((i) => "stellar" + i).filter((id) => s[id]);
       const result = contributorDamage({
         event: { name: "Stellar Swirl", phase: "initial" },
         resistance: s.resistance / 100 - shred,
@@ -104,10 +120,20 @@ export default {
             flat: c1 ? 5.5 * em : 0,
             reactionBonus: bonus,
           },
+          ...teammates.map((id) => ({
+            id,
+            level: s[id],
+            em: s[id + "Em"] + share,
+            critRate: s[id + "Rate"] / 100 + (c6 ? 0.1 : 0),
+            critDamage: s[id + "Damage"] / 100 + (c6 ? 0.2 : 0),
+            reactionBonus: s[id + "Bonus"] / 100 + bonus,
+          })),
         ],
       });
       facts.push({
-        label: "Initial Stellar Swirl average (solo contribution)",
+        label: teammates.length
+          ? "Initial Stellar Swirl average (team)"
+          : "Initial Stellar Swirl average (solo contribution)",
         value: result.average,
       });
     }

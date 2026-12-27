@@ -17,6 +17,7 @@ export default {
     skill: { label: "Enter Lunar Phase Shift" },
     stride: { label: "Spirit Steed’s Stride" },
     burst: { label: "Tri-Sphere Eminence" },
+    continue: { label: "Continue normal sequence" },
     tick: { label: "One second of Radiance" },
     reaction: { label: "Party Lunar-Crystallize" },
     harmony: { label: "Moondrift Harmony" },
@@ -29,6 +30,11 @@ export default {
     extended: countField("Already extended by Burst", 0, 1),
     used: countField("Strides used this mode", 0, 5),
     points: { label: "Current Radiance", initial: 0, min: 0, max: 100 },
+    credited: {
+      ...countField("Whole seconds already credited (-1 manual)", -1),
+      min: -1,
+    },
+    next: { ...countField("Next normal in sequence", 1, 4), min: 1 },
     normal: ageField("Last normal gain"),
     reaction: ageField("Last reaction gain"),
     harmony: ageField("Last Harmony"),
@@ -48,11 +54,15 @@ export default {
     const n = kit.talent("combat1").parameters,
       e = kit.talent("combat2").parameters,
       q = kit.talent("combat3").parameters;
+    if (a === "continue") a = "n" + s.next;
     const cap = kit.has(1) ? 5 : 4,
       duration = e.param4 + 1.7 * s.extended,
       live = within(s.mode, duration) && s.used < cap,
       entry = a === "skill",
-      stride = live && a === "stride" && s.points >= 70,
+      timed = live && !entry && s.credited >= 0,
+      ticks = timed ? Math.floor(s.mode) - s.credited : 0,
+      points = Math.min(100, s.points + ticks * (kit.has(6) ? 15 : 10)),
+      stride = live && a === "stride" && points >= 70,
       exit = stride && s.used + 1 === cap,
       burst = a === "burst",
       normal = live && a.startsWith("n"),
@@ -70,10 +80,16 @@ export default {
       flat =
         stride && descent ? def * (0.6 + (kit.has(2) && s.gleam ? 5.5 : 0)) : 0,
       elevation = kit.has(6)
-        ? 0.016 *
-          (stride ? s.points - 70 : within(s.last, 3) ? s.spent - 70 : 0)
+        ? 0.016 * (stride ? points - 70 : within(s.last, 3) ? s.spent - 70 : 0)
         : 0;
-    const facts: Fact[] = [];
+    if (ticks < 0 || (timed && a === "tick"))
+      throw RangeError("Check credited seconds or select manual ticks");
+    const facts: Fact[] = [
+      {
+        label: "Whole seconds credited after",
+        value: timed ? Math.floor(s.mode) : entry ? 0 : -1,
+      },
+    ];
     const packets = normal
       ? shifted
           .packets(a, e, "Geo")
@@ -143,6 +159,17 @@ export default {
       facts: [
         ...facts,
         {
+          label: "Next normal after",
+          value:
+            !after || entry
+              ? 1
+              : normal
+                ? (Number(a.slice(1)) % 4) + 1
+                : kit.has(4) || !(stride || burst || charged)
+                  ? s.next
+                  : 1,
+        },
+        {
           label: "Phase Shift remaining",
           value: entry
             ? e.param4
@@ -166,8 +193,8 @@ export default {
               : stride
                 ? kit.has(6)
                   ? 0
-                  : s.points - 70
-                : Math.min(100, s.points + gain),
+                  : points - 70
+                : Math.min(100, points + gain),
         },
         {
           label: "Reaction gain cooldown after",

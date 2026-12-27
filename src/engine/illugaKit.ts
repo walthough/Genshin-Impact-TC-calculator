@@ -26,6 +26,7 @@ export default {
       ...countField("Geo and Hydro characters including Illuga", 1, 4),
       min: 1,
     },
+    particles: { ...countField("Geo particles rolled on Skill hit", 4, 5), min: 4 },
     song: ageField("Burst cast"),
     skill: ageField("Skill cast"),
     constructs: countField("Constructs credited (present on Burst cast)", 0, 3),
@@ -100,6 +101,7 @@ export default {
       }
     }
     facts.push(
+      { label: "Geo particles", value: skill ? s.particles : 0 },
       { label: "Stacks remaining", value: left },
       { label: "Targets enhanced", value: hits },
       {
