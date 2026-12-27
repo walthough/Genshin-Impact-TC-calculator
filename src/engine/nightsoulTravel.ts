@@ -1,4 +1,10 @@
-import type { Fact, Inputs } from "./characterCombatDefinition";
+import { countField, within, type Fact, type Inputs } from "./characterCombatDefinition";
+
+export const mavuikaParty = countField("Mavuika in party (8s Transmission)", 0, 1);
+
+export function transmissionReady(age: number, mavuika: number) {
+  return !within(age, mavuika ? 8 : 10);
+}
 
 export const travelFields = {
   travel: { label: "Movement cost before discounts", initial: 0, min: 0 },

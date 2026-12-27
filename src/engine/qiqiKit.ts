@@ -7,6 +7,7 @@ import {
   type CombatAdapter,
   type Fact,
 } from "./characterCombatDefinition";
+import { swirlFields, swirlRadiance } from "./cryoRadiance";
 
 const attacks = physicalAttacks([[1], [2], [3, 3], [4, 4], [5]], 8, [6, 6]);
 export default {
@@ -26,6 +27,7 @@ export default {
     field: countField("Inside Polestar Field (0 or 1)", 0, 1),
     applications: countField("Polestar applications"),
     swirl: ageField("Party Stellar Swirl"),
+    songEntry: swirlFields.songEntry,
     herald: ageField("Herald age"),
     last: ageField("Last coordinated hit"),
     energy: ageField("Previous C1 Radiance Energy grant"),
@@ -54,7 +56,7 @@ export default {
 
     const enhanced = !!s.revelation;
     const conduct = enhanced && !!s.field;
-    const radiant = conduct || (enhanced && within(s.swirl, 8));
+    const radiant = conduct || (enhanced && swirlRadiance(s, s.swirl));
     const herald = within(s.herald, e.param6);
     const atk = s.atk + (kit.has(2) && radiant ? 0.5 * s.baseAtk : 0);
     const captured = s.castAtk < 0 ? atk : s.castAtk;

@@ -29,7 +29,7 @@ export default {
   fields: {
     ...travelFields,
     points: { label: "Ifa Nightsoul points", initial: 0, min: 0, max: 80 },
-    others: countField("Total other party points"),
+    others: { label: "Total other party points", initial: 0, min: 0 },
     fuel: countField("Phlogiston maintains hover", 0, 1),
     night: ageField("Nightsoul Burst"),
     burstAge: ageField("Compound Sedation Field"),

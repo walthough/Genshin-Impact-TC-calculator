@@ -105,15 +105,13 @@ export default {
     });
     const cut = s.hex ? 1 : 0.5,
       elapsed = live ? s.mode + s.saved + s.hits * cut : 0;
-    const available =
+    const earned =
       live && element
-        ? Math.max(
-            0,
-            Math.min(2, Math.floor(elapsed / e.param18)) +
-              Number(k.has(1)) -
-              s.spent,
-          )
+        ? Math.min(2, Math.floor(elapsed / e.param18)) + Number(k.has(1))
         : 0;
+    if (live && s.spent > earned)
+      throw new RangeError("Charges spent exceed charges earned before this attack");
+    const available = live ? earned - s.spent : 0;
     const use = special && available > 0;
     function unleash(azure: boolean, double: boolean) {
       const m = scale * (double ? 2 : 1);

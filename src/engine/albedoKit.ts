@@ -82,7 +82,9 @@ export default {
     const flower =
       action === "flower" && (solar || silver.length > 0) && !live(s.last, 2);
     const consume = burst && kit.has(6) && silver.length > 0;
-    let stacks = kit.has(2) && s.stackAge < 30 ? s.stacks : 0;
+    if (kit.has(2) && s.stacks > 0 && s.stackAge < 0)
+      throw new RangeError("Enter the last refresh age for Fatal Reckoning stacks");
+    let stacks = kit.has(2) && live(s.stackAge, 30) ? s.stacks : 0;
     if (flower && kit.has(2)) stacks = Math.min(stacks + 1, 4);
     const auto = flower && !onField && enhanced && stacks === 4;
     const c6 =

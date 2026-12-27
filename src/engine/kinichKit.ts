@@ -7,6 +7,7 @@ import {
   type CombatAdapter,
   type Fact,
 } from "./characterCombatDefinition";
+import { mavuikaParty, transmissionReady } from "./nightsoulTravel";
 const attacks = physicalAttacks(3, 6, [4, 4, 4]);
 export default {
   stats: ["atk"],
@@ -25,6 +26,7 @@ export default {
     breath: { label: "Dragon Breath" },
   },
   fields: {
+    mavuikaParty,
     transmission: ageField("Prior party Transmission"),
     sigil: countField("Facing an available Coilgrass Sigil", 0, 1),
     combat: countField("In combat near an opponent", 1, 1),
@@ -51,7 +53,7 @@ export default {
       q = kit.talent("combat3").parameters;
     const facts: Fact[] = [],
       packets = attacks.packets(action, n, facts);
-    const transfer = action === "transfer" && !within(s.transmission, 10);
+    const transfer = action === "transfer" && transmissionReady(s.transmission, s.mavuikaParty);
     if (action === "transfer")
       facts.push({
         label: "Transmission",

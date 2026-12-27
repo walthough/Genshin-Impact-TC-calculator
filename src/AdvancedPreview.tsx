@@ -1,3 +1,4 @@
+import { lunarRecipientBonus } from "./engine/ainoC6";
 import { useState } from "react";
 import {
   contributorDamage,
@@ -54,6 +55,7 @@ const initial = [500, 250, 100, 50].map((em, i) => ({
   critDamage: 100,
   baseBonus: 0,
   reactionBonus: 0,
+  otherBonus: 0,
   flat: 0,
   elevation: 0,
 }));
@@ -77,15 +79,21 @@ export function AdvancedPreview() {
   );
   const [count, setCount] = useState(2);
   const [rows, setRows] = useState(initial);
+  const [selected, setRecipient] = useState("");
+  const [age, setAge] = useState(0);
+  const [gleam, setGleam] = useState(false);
+  const lunar = name.startsWith("Lunar");
   const directOnly = name === "Lunar-Bloom" || name === "Stellar-Conduct";
   const grouped = mode === "group" && !directOnly;
   const visible = rows.slice(0, grouped ? count : 1);
+  const recipient =
+    lunar && visible.some((r) => r.id === selected) ? selected : "";
   const contributors = visible.map((r) => ({
     ...r,
     critRate: r.critRate / 100,
     critDamage: r.critDamage / 100,
     baseBonus: r.baseBonus / 100,
-    reactionBonus: r.reactionBonus / 100,
+    reactionBonus: lunarRecipientBonus(name, r, recipient, age, gleam),
     elevation: r.elevation / 100,
   }));
   const directEvent: DirectEvent =
@@ -233,6 +241,42 @@ export function AdvancedPreview() {
           : "Enter the attacker’s stat × talent coefficient before reaction modifiers."}{" "}
         Only include bonuses eligible for this packet.
       </p>
+      {lunar && (
+        <div className="my-3 grid gap-3 sm:grid-cols-3">
+          <label>
+            Aino C6 active recipient
+            <select
+              className={numberStyle}
+              value={recipient}
+              onChange={(e) => setRecipient(e.target.value)}
+            >
+              <option value="">None / manual total</option>
+              {visible.map(({ id }) => (
+                <option key={id} value={id}>
+                  {grouped ? "Contributor " + id : "Attacker"}
+                </option>
+              ))}
+            </select>
+          </label>
+          {recipient && (
+            <>
+              <Numeric
+                title="Seconds since Cooler cast"
+                value={age}
+                set={setAge}
+              />
+              <label>
+                <input
+                  type="checkbox"
+                  checked={gleam}
+                  onChange={(e) => setGleam(e.target.checked)}
+                />{" "}
+                Ascendant Gleam
+              </label>
+            </>
+          )}
+        </div>
+      )}
       {visible.map((row, i) => (
         <fieldset key={row.id} className="mt-3 rounded-lg bg-[#15161d] p-3">
           <legend className="px-2 text-violet-300">
@@ -274,14 +318,20 @@ export function AdvancedPreview() {
               Eligible bonuses
             </summary>
             <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-3">
-              {(Object.keys(bonuses) as (keyof typeof bonuses)[]).map((k) => (
-                <Numeric
-                  key={k}
-                  title={bonuses[k]}
-                  value={row[k]}
-                  set={(v) => change(i, k, v)}
-                />
-              ))}
+              {(Object.keys(bonuses) as (keyof typeof bonuses)[]).map((k) => {
+                const auto = k === "reactionBonus" && recipient === row.id;
+                const field = auto ? "otherBonus" : k;
+                return (
+                  <Numeric
+                    key={field}
+                    title={
+                      auto ? "Reaction bonus excluding Aino C6 %" : bonuses[k]
+                    }
+                    value={row[field]}
+                    set={(v) => change(i, field, v)}
+                  />
+                );
+              })}
             </div>
           </details>
         </fieldset>
@@ -314,7 +364,7 @@ export function AdvancedPreview() {
             <p key={i} className="mt-2">
               {grouped ? rows[i].id : "Attacker"} · ({result.coefficient} ×{" "}
               {x.input} × (1 + {rows[i].baseBonus}%) × (1 + {percent(x.emBonus)}{" "}
-              + {rows[i].reactionBonus}%) + {rows[i].flat}) ×{" "}
+              + {percent(contributors[i].reactionBonus)}) + {rows[i].flat}) ×{" "}
               {x.resMultiplier.toFixed(5)} × (1 + {rows[i].elevation}%) ={" "}
               {x.normal.toFixed(2)} before CRIT
             </p>

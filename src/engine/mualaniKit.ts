@@ -1,4 +1,4 @@
-import { travelFields, travelCost } from "./nightsoulTravel";
+import { mavuikaParty, transmissionReady, travelFields, travelCost } from "./nightsoulTravel";
 import {
   ageField,
   countField,
@@ -40,6 +40,7 @@ export default {
       max: 100,
     },
     fuel: countField("Using Phlogiston", 0, 1),
+    mavuikaParty,
     transferAge: ageField("Prior transmission"),
     momentum: countField("Wave Momentum", 0, 3),
     contactAge: ageField("Last stack from same target"),
@@ -65,7 +66,7 @@ export default {
       throw new RangeError("Enter the observed combined travel discount");
     if (s.fuel && s.liquid === 1)
       throw new RangeError("Phlogiston requires Natlan");
-    const start = a === "skill" || (a === "transfer" && !within(s.transferAge, 10)),
+    const start = a === "skill" || (a === "transfer" && transmissionReady(s.transferAge, s.mavuikaParty)),
       end = a === "end";
     const created =
         kit.talent("passive1").unlocked && (s.points || s.fuel) ? Math.min(2, s.prior) : 0;
@@ -155,7 +156,7 @@ export default {
       },
       {
         label: "C2 points pending",
-        value: pending
+        value: pending && ride
           ? 12 - released
           : recovery && pick && s.picked === 1
             ? 12

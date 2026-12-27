@@ -57,7 +57,7 @@ it("checks independent Silver timers and only generates one Transient hit", () =
   ).toHaveLength(0);
 });
 it("applies boosted C1 DEF and C2 off-field blossoms with A4 separately", () => {
-  const s = { ...build, homework: 1, off: 1, stacks: 3 };
+  const s = { ...build, homework: 1, off: 1, stacks: 3, stackAge: 0 };
   const r = preview("albedo", "flower", 2, s);
   expect(r.packets.slice(1).map((p) => p.base)).toEqual([3900, 3900, 3900]);
   expect(fact(r, "Remaining Fatal Reckoning")).toBe(0);
@@ -74,7 +74,7 @@ it("applies boosted C1 DEF and C2 off-field blossoms with A4 separately", () => 
   ).toBe(3000);
 });
 it("consumes live stacks once on cast and applies them to each Fatal Blossom", () => {
-  const s = { ...build, hits: 2, stacks: 3 };
+  const s = { ...build, hits: 2, stacks: 3, stackAge: 0 };
   const r = preview("albedo", "burst", 2, s);
   expect(r.packets[0].base).toBeCloseTo(4572);
   expect(r.packets[2].base).toBeCloseTo(1620);

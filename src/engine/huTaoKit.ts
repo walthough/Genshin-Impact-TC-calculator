@@ -96,7 +96,8 @@ export function huTaoKit(
     s.skillEndAge !== undefined &&
     (!s.skill ||
       !Number.isFinite(s.skillEndAge) ||
-      s.skillEndAge < Math.max(0, s.skillAge - skill.param5) ||
+      s.skillEndAge < 0 ||
+      s.skillEndAge < s.skillAge - skill.param5 - 1e-9 ||
       s.skillEndAge > s.skillAge)
   )
     throw RangeError("Invalid Paramita Papilio end time");

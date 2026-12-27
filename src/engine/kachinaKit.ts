@@ -26,6 +26,7 @@ export default {
     hold: countField("Hold Skill to mount immediately", 0, 1),
     points: countField("Current Nightsoul points", 0, 60),
     fuel: countField("Phlogiston available after depletion", 0, 1),
+    maintained: countField("Twirly already running on Phlogiston at zero points", 0, 1),
     night: ageField("Nearby Nightsoul Burst"),
     field: ageField("Previous Drill Field cast"),
     inside: countField("Active character in field", 1, 1),
@@ -45,11 +46,13 @@ export default {
     const burst = action === "burst",
       skill = action === "skill",
       swap = action === "swap" && !within(s.transmission, 10);
-    const present = !!(s.points || s.fuel),
+    if (s.maintained && (s.points || !s.fuel))
+      throw new RangeError("Maintained Twirly requires zero points and available Phlogiston");
+    const present = !!(s.points || s.maintained),
       ride = action === "ride",
       slam = ride || action === "auto";
     if ((slam || action === "mount") && !present)
-      throw new Error("Turbo Twirly requires Nightsoul points or Phlogiston");
+      throw new Error("Turbo Twirly requires points or active Phlogiston maintenance");
     if (skill && present)
       throw new Error("Use mount or dismount while Turbo Twirly is present");
     const mount = action === "mount" || swap || (skill && !!s.hold);

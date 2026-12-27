@@ -11,6 +11,7 @@ import {
   type CombatAdapter,
   type Fact,
 } from "./characterCombatDefinition";
+import { swirlFields, swirlRadiance } from "./cryoRadiance";
 const attacks = standardAttacks(3, 6);
 const allies = [1, 2, 3];
 export default {
@@ -59,6 +60,7 @@ export default {
     pending: countField("Next periodic attack enhanced", 0, 1),
     enhancement: ageField("Last Revelation trigger"),
     radiance: ageField("Party Stellar Swirl"),
+    songEntry: swirlFields.songEntry,
     lower: countField("Lower HP ally available", 0, 1),
   },
   evaluate(kit, action, s) {
@@ -89,7 +91,7 @@ export default {
     const c2 = kit.has(2) && drift;
     const c6 = kit.has(6) && drift;
     const enhanced = s.revelation && tick && drift && s.pending;
-    const radiant = stellar || within(s.radiance, 8);
+    const radiant = stellar || swirlRadiance(s, s.radiance);
     const bonus = drift ? (sourceEm * e.param6) / 100 : 0;
     const shred = c2 && s.revelation ? 0.2 : 0;
     const extension =

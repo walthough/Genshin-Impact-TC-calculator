@@ -35,6 +35,13 @@ const dilucCombat: CombatAdapter = {
       "Normal attacks used since the previous Skill cast",
     ),
     hitStacks: countField("Eligible C2 stacks after prior incoming hits", 0, 3),
+    dawnStacks: {
+      label: "C2 stacks at Phoenix cast (−1 to infer from last gain)",
+      initial: -1,
+      min: -1,
+      max: 3,
+      step: 1,
+    },
     lastHitAge: ageField("Age of last successful C2 stack gain"),
   },
   evaluate(kit, action, s) {
@@ -52,6 +59,11 @@ const dilucCombat: CombatAdapter = {
     const c6 =
       kit.has(6) && s.skillAge >= 0 && s.skillAge < 6 && s.normalsUsed < 2;
     const stacks = s.lastHitAge >= 0 && s.lastHitAge < 10 ? s.hitStacks : 0;
+    const delayed = action === "phoenix" || action === "explosion";
+    const captured = delayed && s.dawnStacks >= 0;
+    const castAge = Math.max(0, s.dawnAge);
+    const attackStacks = captured ? s.dawnStacks : s.hitStacks;
+    const gainAge = captured ? castAge : s.lastHitAge;
     const buffs = [
       kit.buff("passive2", {
         id: "diluc-blessing",
@@ -73,8 +85,8 @@ const dilucCombat: CombatAdapter = {
         target: "self",
         timing: "snapshot",
         duration: 10,
-        events: stacks ? [{ time: -s.lastHitAge }] : [],
-        effect: () => ({ stats: { atkPct: 0.1 * stacks } }),
+        events: attackStacks && gainAge >= 0 ? [{ time: -gainAge }] : [],
+        effect: () => ({ stats: { atkPct: 0.1 * attackStacks } }),
       }),
       kit.buff(4, {
         id: "diluc-flowing-flame",
@@ -161,10 +173,7 @@ const dilucCombat: CombatAdapter = {
       packets,
       buffs,
       facts,
-      castAge:
-        action === "phoenix" || action === "explosion"
-          ? Math.max(0, s.dawnAge)
-          : undefined,
+      castAge: delayed ? castAge : undefined,
     };
   },
 };

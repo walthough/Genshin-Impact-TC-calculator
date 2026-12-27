@@ -22,7 +22,7 @@ export default {
     heal: { label: "A1 recovery sequence" },
   },
   fields: {
-    burstAge: ageField("Uninterrupted Wushou Stance"),
+    burstAge: ageField("Wushou Stance, reset to −1 after swapping"),
     away: countField("Man Chai already on field (0 or 1)", 0, 1),
     overflow: ageField("Latest overheal"),
     last: ageField("Last C4 refund"),
@@ -36,9 +36,16 @@ export default {
     const facts: Fact[] = [];
 
     const packets = attacks.packets(action, n, "Physical");
-    const stance = within(s.burstAge, q.param3);
     const cloud = action === "cloud",
       cast = action === "burst";
+    const stance = cast || within(s.burstAge, q.param3);
+    facts.push(
+      { label: "Brief Pyro application to Gaming", value: cast ? "Yes" : "No" },
+      {
+        label: "Interruption resistance",
+        value: stance ? "Increased" : "Unchanged",
+      },
+    );
     const a4 = kit.talent("passive2").unlocked;
     let hp = (s.hpPercent / 100) * s.hp,
       over = false;

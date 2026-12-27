@@ -12,8 +12,8 @@ export const swirlFields = {
   songEntry: countField("Entered Swirl Radiance during Vodyanitsa’s A1 Song", 0, 1),
 };
 
-export function swirlRadiance(s: Inputs) {
-  return within(s.swirlAge, s.songEntry ? 12 : 8);
+export function swirlRadiance(s: Inputs, age = s.swirlAge) {
+  return within(age, s.songEntry ? 12 : 8);
 }
 
 export const radianceFields = {

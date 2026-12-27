@@ -4,6 +4,7 @@ import {
   talentHit,
   type CombatAdapter,
 } from "./characterCombatDefinition";
+import { swirlFields, swirlRadiance } from "./cryoRadiance";
 import {
   travelerActions,
   travelerFields,
@@ -24,7 +25,7 @@ export default {
     ...travelerFields("Cryo"),
     field: countField("Inside Polestar Field (0 or 1)", 0, 1),
     applications: countField("Polestar applications"),
-    swirlAge: ageField("Time since party Stellar Swirl"),
+    ...swirlFields,
     starAge: ageField("Frostpierce Star age"),
     last: ageField("Last coordinated crystal"),
     glow: countField("Frostglow stacks", 0, 8),
@@ -49,7 +50,7 @@ export default {
       q = kit.talent("combat3").parameters;
 
     const conduct = !!s.field;
-    const swirl = !conduct && s.swirlAge >= 0 && s.swirlAge < 8;
+    const swirl = !conduct && swirlRadiance(s);
     const duration = e.param4 * (kit.has(4) ? 1.25 : 1);
     const star = s.starAge >= 0 && s.starAge < duration;
     const infused = star && conduct && kit.talent("passive1").unlocked;

@@ -1,3 +1,4 @@
+import { inventionBonus } from "./ainoC6";
 import {
   ageField,
   countField,
@@ -44,7 +45,7 @@ export default {
     const enhanced = gleam && kit.talent("passive1").unlocked;
     const shared = skill || within(s.skillAge, 15) || within(age, 15);
     const off = !!s.off && ["ball", "follow"].includes(action);
-    const bonus = kit.has(6) && within(age, 15) ? (gleam ? 0.35 : 0.15) : 0;
+    const bonus = inventionBonus(gleam);
     if (action === "spin" || action === "finish") {
       packets.push(
         talentHit(
@@ -110,7 +111,7 @@ export default {
       },
       {
         label: "Active Electro-Charged, Bloom and Lunar reaction bonus",
-        value: 100 * bonus,
+        value: kit.has(6) && within(age, 15) ? 100 * bonus : 0,
         unit: "%",
       },
     );
@@ -128,8 +129,15 @@ export default {
         kit.buff(6, {
           id: "invention",
           target: "active",
+          duration: 15,
+          events: age >= 0 ? [{ time: -age }] : [],
           effect: () => ({
             reactionBonuses: { "Electro-Charged": bonus, Bloom: bonus },
+            directBonuses: {
+              "Lunar-Charged": bonus,
+              "Lunar-Bloom": bonus,
+              "Lunar-Crystallize": bonus,
+            },
           }),
         }),
       ],

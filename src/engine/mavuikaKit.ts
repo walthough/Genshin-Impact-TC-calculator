@@ -31,7 +31,7 @@ export default {
   },
   fields: {
     form: countField("Blessing (0 inactive, 1 Ring, 2 riding)", 0, 2),
-    points: countField("Current Nightsoul", 0, 120),
+    points: { label: "Current Nightsoul", initial: 0, min: 0, max: 120 },
     spirit: { label: "Fighting Spirit", initial: 100, min: 0, max: 200 },
     used: {
       label: "Spirit spent on prior Burst",

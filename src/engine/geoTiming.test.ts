@@ -23,6 +23,7 @@ const flower = (autoHits: number, flowerDef = 2000) =>
     def: 1000,
     baseDef: 600,
     stacks: 3,
+    stackAge: 0,
     off: 1,
     flowerDef,
     autoHits,
