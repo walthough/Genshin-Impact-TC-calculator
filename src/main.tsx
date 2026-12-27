@@ -311,6 +311,11 @@ function App() {
               options={training}
               offset={1}
             />
+            <Choice
+              name="mastery"
+              title="Master of Weaponry"
+              options={["No bonus", "Tartaglia (+1 Normal Attack level)"]}
+            />
             <label>
               Polearm
               <select
@@ -491,7 +496,7 @@ function App() {
             </label>
           )}
           <p className="my-3 text-teal-300">
-            Effective levels · Normal {s.talent} / Skill{" "}
+            Effective levels · Normal {h.character.kit.talent("combat1").level} / Skill{" "}
             {h.character.kit.talent("combat2").level} / Burst{" "}
             {h.character.kit.talent("combat3").level}
           </p>

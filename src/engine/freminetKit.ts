@@ -133,6 +133,7 @@ export default {
     if (action === "shatter")
       facts.push({
         label: "Shatter damage",
+        damage: { type: "Shatter", owner: "self" },
         value: calculatePacket(
           "Shatter",
           { id: "freminet", level: s.level, em: s.em },

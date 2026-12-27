@@ -147,6 +147,14 @@ function CombatPreview({
           {error}
         </p>
       )}
+      {!!result?.events.length && (
+        <p className="my-2">
+          Average damage {display.format(result.combinedAverage)}
+          {result.reactionAverage > 0 && (
+            <> (includes {display.format(result.reactionAverage)} from separate reactions)</>
+          )}
+        </p>
+      )}
       {!!result?.packets.length && (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

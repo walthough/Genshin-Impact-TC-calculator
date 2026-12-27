@@ -19,8 +19,9 @@ export function evaluateCharacterCombat(
   progression: Progression,
   action: string,
   inputs: Inputs = {},
+  context?: import("./singleAction").ActionContext,
 ) {
   const adapter = characterCombatAdapter(data.slug);
   if (!adapter) throw new RangeError("Unsupported character combat action");
-  return evaluateCombatAdapter(adapter, data, progression, action, inputs);
+  return evaluateCombatAdapter(adapter, data, progression, action, inputs, context);
 }

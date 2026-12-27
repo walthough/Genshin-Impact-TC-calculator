@@ -153,8 +153,12 @@ export default {
         }),
         kit.buff("passive2", {
           id: "favor",
-          target: "active",
+          target: "team",
+          recipient: "recipient",
+          duration: 6,
+          events: release ? [{ time: 0 }] : s.favor >= 0 ? [{ time: -s.favor }] : [],
           effect: () => ({
+            directBonuses: { "Lunar-Bloom": 0.007 * units },
             reactionBonuses: {
               Burning: 0.02 * units,
               Bloom: 0.02 * units,

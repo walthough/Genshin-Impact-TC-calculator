@@ -55,6 +55,7 @@ const kujouSaraCombat: CombatAdapter = {
       kit.buff("combat2", {
         id: "sara-tengu-juurai",
         target: "team",
+        recipient: "kujousara",
         duration: e.param3,
         events,
         timing: "snapshot",
@@ -63,6 +64,7 @@ const kujouSaraCombat: CombatAdapter = {
       kit.buff(6, {
         id: "sara-sin-of-pride",
         target: "team",
+        recipient: "kujousara",
         element: "Electro",
         duration: e.param3,
         events,

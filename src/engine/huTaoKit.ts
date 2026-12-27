@@ -47,6 +47,7 @@ export function huTaoKit(
   data: Kit,
   ascension: number,
   s: typeof kitDefaults & {
+    tartaglia?: boolean;
     talent: number;
     skill: number;
     skillAge: number;
@@ -71,6 +72,7 @@ export function huTaoKit(
   const kit = resolveKit(data, {
     ascension,
     constellation: s.constellation,
+    tartaglia: s.tartaglia,
     trained: {
       combat1: s.talent,
       combat2: s.skill || s.inactiveSkill,

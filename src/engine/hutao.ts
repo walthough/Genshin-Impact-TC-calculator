@@ -3,6 +3,7 @@ import { resolveBuffs, type Buff, type EventContext } from "./buffs";
 import { calculateStats, type StatSource } from "./stats";
 import { calculateHit, type Modifiers } from "./damage";
 export interface Build {
+  context?: import("./singleAction").ActionContext;
   gobletBonuses?: Partial<Record<"Pyro" | "Physical", number>>;
   modifiers?: Modifiers & { baseMultiplier?: number };
   aura: "None" | "Hydro" | "Cryo" | "Electro";
@@ -49,14 +50,15 @@ export function huTaoHit(b: Build) {
   const infused = b.skillRate > 0;
   const element = b.proc ? "Physical" : b.element;
   const context: EventContext = {
-    time: b.skillAge,
-    active: "hutao",
+    time: b.context?.time ?? b.skillAge,
+    active: b.context?.active ?? "hutao",
+    actorElement: "Pyro",
     actor: "hutao",
     hp: b.hp,
     kind: b.proc ? "proc" : b.kind,
     element,
   };
-  const rules: Buff[] = [...(b.buffs ?? [])];
+  const rules: Buff[] = [...(b.buffs ?? []), ...(b.context?.buffs ?? [])];
   if (b.hydro)
     rules.push({
       id: "hydro",
@@ -92,11 +94,13 @@ export function huTaoHit(b: Build) {
 
     ...b.bonuses,
   ];
-  const buffs = resolveBuffs(rules, context, undefined, b.modifiers);
+  const cast = b.context?.cast && { ...context, ...b.context.cast };
+  const buffs = resolveBuffs(rules, context, cast, b.modifiers);
   if (b.weaponConversion) buffs.conversions.push(b.weaponConversion);
   if (infused) {
     // The skill captures Max HP on entry. The normal hit itself reads current buffs.
-    const entry = resolveBuffs(rules, { ...context, time: 0 });
+    const entryTime = context.time - b.skillAge;
+    const entry = resolveBuffs(rules, cast?.time === entryTime ? cast : { ...context, time: entryTime });
     const hp = calculateStats(base, [...permanent, ...entry.sources]).before.hp;
     buffs.conversions.push({
       source: "Guide to Afterlife",

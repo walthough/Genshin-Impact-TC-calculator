@@ -23,6 +23,9 @@ type Inputs = EventContext & { elapsed: number; stacks: number };
 interface Effect {
   flatAtk?: number;
   reactionBonuses?: ReactionBonuses;
+  directBonuses?: Partial<
+    Record<import("./advanced").DirectEvent["name"], number>
+  >;
   stats?: Omit<StatSource, "source">;
   modifiers?: Additive;
   conversion?: Omit<Conversion, "source">;
@@ -31,6 +34,10 @@ export interface Buff {
   id: string;
   source: string;
   owner: string;
+  instance?: string;
+  recipient?: string;
+  /** Origin of relative event times and kit callbacks. */
+  origin?: number;
   target: "self" | "team" | "allies" | "active";
   element?: string;
   kind?: string;
@@ -43,7 +50,15 @@ export interface Buff {
   independent?: boolean;
   effect: (input: Readonly<Inputs>) => Effect;
 }
+// Compare seconds within floating point arithmetic noise, including cancellation.
+function before(a: number, b: number, scale = 0) {
+  return (
+    a < b &&
+    b - a > 4 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b), scale)
+  );
+}
 function stackState(b: Buff, time: number) {
+  const origin = Math.abs(b.origin ?? 0);
   const cap = b.maxStacks ?? 1;
   if (
     !Number.isSafeInteger(cap) ||
@@ -53,6 +68,15 @@ function stackState(b: Buff, time: number) {
   )
     throw new RangeError("Invalid buff duration or cap");
   const duration = b.duration ?? Infinity;
+  if (!b.events && duration === Infinity)
+    return { stacks: 1, elapsed: Math.max(0, time) };
+  const live = (start: number, end: number) =>
+    duration === Infinity ||
+    before(
+      end - start,
+      duration,
+      Math.max(origin, Math.abs(start), Math.abs(end)),
+    );
   let starts: number[] = [];
   let previous = -Infinity;
   for (const event of b.events ?? [{ time: 0 }]) {
@@ -60,8 +84,8 @@ function stackState(b: Buff, time: number) {
     if (!Number.isFinite(t) || t < previous)
       throw new RangeError("Buff events must be finite and chronological");
     previous = t;
-    if (t > time) continue;
-    starts = starts.filter((start) => t < start + duration);
+    if (before(time, t, origin)) continue;
+    starts = starts.filter((start) => live(start, t));
     if (event.consume) {
       starts.shift();
       continue;
@@ -70,10 +94,15 @@ function stackState(b: Buff, time: number) {
     if (starts.length === cap) starts.shift();
     starts.push(t);
   }
-  starts = starts.filter((start) => time < start + duration);
-  return { stacks: starts.length, elapsed: time - (starts.at(-1) ?? time) };
+  starts = starts.filter((start) => live(start, time));
+  return {
+    stacks: starts.length,
+    elapsed: Math.max(0, time - (starts.at(-1) ?? time)),
+  };
 }
 function eligible(b: Buff, c: EventContext) {
+  if (b.recipient !== undefined && b.recipient !== c.actor)
+    return "Different recipient";
   if (b.target === "self" && b.owner !== c.actor) return "Owner only";
   if (b.target === "allies" && b.owner === c.actor) return "Other allies only";
   if (b.target === "active" && c.active !== c.actor) return "Off field";
@@ -101,6 +130,7 @@ export function resolveBuffs(
   const sources: StatSource[] = [],
     conversions: Conversion[] = [];
   const reactionBonuses: ReactionBonuses = {};
+  const directBonuses: NonNullable<Effect["directBonuses"]> = {};
   const modifiers = { ...manual };
   const active: Array<
     Effect & { id: string; source: string; stacks: number; elapsed: number }
@@ -108,9 +138,12 @@ export function resolveBuffs(
   const inactive: Array<{ id: string; source: string; reason: string }> = [];
   const seen = new Set<string>();
   for (const b of rules) {
-    if (seen.has(b.id)) throw new Error("Duplicate buff: " + b.id);
-    seen.add(b.id);
-    const c = b.timing === "snapshot" && cast ? cast : hit;
+    const key = JSON.stringify([b.owner, b.instance, b.id, b.recipient]);
+    if (seen.has(key)) throw new Error("Duplicate buff: " + b.id);
+    seen.add(key);
+    const event = b.timing === "snapshot" && cast ? cast : hit;
+    const c = { ...event, time: event.time - (b.origin ?? 0) };
+    if (!Number.isFinite(c.time)) throw RangeError("Invalid buff origin");
     const state = stackState(b, c.time);
     const reason = state.stacks ? eligible(b, c) : "No active stacks";
     if (reason) {
@@ -125,6 +158,14 @@ export function resolveBuffs(
         throw new RangeError("Invalid reaction bonus");
       reactionBonuses[name] = (reactionBonuses[name] ?? 0) + amount;
     }
+    for (const name of Object.keys(
+      effect.directBonuses ?? {},
+    ) as (keyof typeof directBonuses)[]) {
+      const amount = effect.directBonuses![name]!;
+      if (!Number.isFinite(amount) || amount < 0)
+        throw RangeError("Invalid direct bonus");
+      directBonuses[name] = (directBonuses[name] ?? 0) + amount;
+    }
     if (effect.stats) sources.push({ ...effect.stats, source: b.source });
     if (effect.conversion)
       conversions.push({ ...effect.conversion, source: b.source });
@@ -137,5 +178,13 @@ export function resolveBuffs(
     }
     active.push({ id: b.id, source: b.source, ...state, ...effect });
   }
-  return { active, inactive, sources, conversions, modifiers, reactionBonuses };
+  return {
+    active,
+    inactive,
+    sources,
+    conversions,
+    modifiers,
+    reactionBonuses,
+    directBonuses,
+  };
 }

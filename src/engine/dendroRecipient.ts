@@ -70,6 +70,6 @@ export function recipientDamage(
       });
   return [
     { label: "Reaction damage before CRIT", value: hit.normal },
-    { label: "Average reaction damage", value: hit.average },
+    { label: "Average reaction damage", value: hit.average, damage: { type: name ?? "Lunar-Bloom", owner: "recipient" } },
   ];
 }

@@ -136,7 +136,7 @@ export default {
         },
         { Dendro: s.resistance / 100 },
       );
-      facts.push({ label: "Core damage", value: result.normal });
+      facts.push({ label: "Core damage", value: result.average, damage: { type: "Bloom", owner: s.ally ? "recipient" : "self" } });
     }
     return {
       packets,

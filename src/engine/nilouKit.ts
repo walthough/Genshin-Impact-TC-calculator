@@ -221,7 +221,7 @@ export default {
       facts.push(
         { label: "Lunar-Bloom damage", value: hit.normal },
         { label: "Lunar-Bloom critical damage", value: hit.critical },
-        { label: "Lunar-Bloom average damage", value: hit.average },
+        { label: "Lunar-Bloom average damage", value: hit.average, damage: { type: "Lunar-Bloom", owner: "recipient" } },
       );
     }
     if (action === "core") {
@@ -235,7 +235,7 @@ export default {
         },
         { Dendro: s.resistance / 100 - shred(s.bloom) },
       );
-      facts.push({ label: "Core damage", value: core.normal });
+      facts.push({ label: "Core damage", value: core.average, damage: { type: "Bloom", owner: s.ally ? "recipient" : "self" } });
     }
     return {
       facts,

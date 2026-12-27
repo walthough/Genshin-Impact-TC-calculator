@@ -1,3 +1,8 @@
+import {
+  damageSummary,
+  type ActionContext,
+  type DamageEvent,
+} from "./singleAction";
 import { resolveBuffs } from "./buffs";
 import { directDamage } from "./advanced";
 import { calculateConventionalHit } from "./damage";
@@ -17,6 +22,7 @@ export function evaluateCombatAdapter(
   progression: Progression,
   action: string,
   inputs: Inputs = {},
+  row: ActionContext = {},
 ) {
   if (!Object.hasOwn(adapter.actions, action))
     throw new RangeError("Unsupported character combat action");
@@ -38,10 +44,13 @@ export function evaluateCombatAdapter(
       return [key, value];
     }),
   );
-  const kit = resolveKit(data, progression);
+  const kit = resolveKit(data, {
+    ...progression,
+    tartaglia: row.tartaglia ?? progression.tartaglia,
+  });
   const {
     packets,
-    buffs = [],
+    buffs: local = [],
     facts = [],
     swirl,
     swirlFlat,
@@ -54,14 +63,41 @@ export function evaluateCombatAdapter(
     actor: data.slug,
     actorElement: data.element,
     hexerei: s.hexerei === 1,
-    active: onField ? data.slug : "",
-    time: 0,
+    active: row.active ?? (onField ? data.slug : ""),
+    time: row.time ?? 0,
     hp: s.hpPercent / 100,
   };
+  const buffs = local.map((rule) => ({
+    ...rule,
+    instance: row.instance ?? rule.instance,
+    origin: context.time,
+    recipient:
+      rule.recipient === undefined
+        ? undefined
+        : (row.recipient ?? rule.recipient),
+  }));
+  const rules = [...buffs, ...(row.buffs ?? [])];
+  const target = row.target ?? "enemy";
+  const events: DamageEvent[] = [];
+  for (const fact of facts) {
+    if (!fact.damage) continue;
+    const { owner, type } = fact.damage;
+    events.push({
+      owner:
+        owner === "self"
+          ? data.slug
+          : owner === "team"
+            ? owner
+            : (row.recipient ?? owner),
+      target,
+      type,
+      expected: fact.value,
+    });
+  }
   const swirlResult =
     swirl &&
     (() => {
-      const active = resolveBuffs(buffs, {
+      const active = resolveBuffs(rules, {
         ...context,
         kind: "reaction",
         element: swirl,
@@ -72,14 +108,25 @@ export function evaluateCombatAdapter(
       return calculatePacket(
         "Swirl",
         {
-          id: data.slug, level: s.level, em, bonuses: active.reactionBonuses,
-          swirlFlat, crit: swirlCrit ? { Swirl: swirlCrit } : undefined,
+          id: data.slug,
+          level: s.level,
+          em,
+          bonuses: active.reactionBonuses,
+          swirlFlat,
+          crit: swirlCrit ? { Swirl: swirlCrit } : undefined,
         },
         { [swirl]: s.resistance / 100 - (active.modifiers.resReduction ?? 0) },
         swirl,
       );
     })();
-  return {
+  if (swirlResult)
+    events.push({
+      owner: data.slug,
+      target,
+      type: "Swirl",
+      expected: swirlResult.average,
+    });
+  const result = {
     facts: swirlResult
       ? [
           ...facts,
@@ -87,10 +134,12 @@ export function evaluateCombatAdapter(
             label: swirlResult.element + " Swirl damage",
             value: swirlResult.normal,
           },
-          ...(swirlCrit ? [
-            { label: "Critical Swirl damage", value: swirlResult.critical },
-            { label: "Average Swirl damage", value: swirlResult.average },
-          ] : []),
+          ...(swirlCrit
+            ? [
+                { label: "Critical Swirl damage", value: swirlResult.critical },
+                { label: "Average Swirl damage", value: swirlResult.average },
+              ]
+            : []),
         ]
       : facts,
     swirl: swirlResult,
@@ -118,11 +167,13 @@ export function evaluateCombatAdapter(
           element,
         };
         const active = resolveBuffs(
-          buffs,
+          rules,
           event,
-          packetCastAge === undefined
-            ? undefined
-            : { ...event, time: -packetCastAge },
+          row.cast
+            ? { ...event, ...row.cast }
+            : packetCastAge === undefined
+              ? undefined
+              : { ...event, time: event.time - packetCastAge },
         );
         const { total: stats } = calculateStats(
           {
@@ -163,7 +214,12 @@ export function evaluateCombatAdapter(
             0,
           );
           const effectiveResistance =
-            s.resistance / 100 + resistanceOffset - (active.modifiers.resReduction ?? 0);
+            s.resistance / 100 +
+            resistanceOffset -
+            (active.modifiers.resReduction ?? 0);
+          const reactionBonus =
+            direct.reactionBonus +
+            (active.directBonuses[direct.event.name] ?? 0);
           const hit = directDamage({
             event: direct.event,
             talent: scaled,
@@ -173,12 +229,18 @@ export function evaluateCombatAdapter(
               critRate: guaranteedCrit ? 1 : stats.critRate,
               critDamage: stats.critDamage,
               baseBonus: direct.baseBonus,
-              reactionBonus: direct.reactionBonus,
+              reactionBonus,
               flat: direct.flat,
               elevation: direct.elevation,
             },
           });
-          const totalBonus = hit.emBonus + direct.reactionBonus;
+          const totalBonus = hit.emBonus + reactionBonus;
+          events.push({
+            owner: data.slug,
+            target,
+            type: direct.event.name,
+            expected: hit.average,
+          });
           return {
             label,
             kind,
@@ -199,7 +261,12 @@ export function evaluateCombatAdapter(
         const hit = calculateConventionalHit({
           ...active.modifiers,
           reaction: aura
-            ? { trigger: element, aura, em: stats.em, bonuses: active.reactionBonuses }
+            ? {
+                trigger: element,
+                aura,
+                em: stats.em,
+                bonuses: active.reactionBonuses,
+              }
             : undefined,
           terms,
           level: s.level,
@@ -209,8 +276,15 @@ export function evaluateCombatAdapter(
           critRate: guaranteedCrit ? 1 : stats.critRate,
           critDamage: stats.critDamage,
         });
+        events.push({
+          owner: data.slug,
+          target,
+          type: kind === "proc" ? "proc" : "hit",
+          expected: hit.average,
+        });
         return { label, kind, element, ...hit };
       },
     ),
   };
+  return { ...result, grants: buffs, ...damageSummary(events) };
 }

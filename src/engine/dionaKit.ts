@@ -12,7 +12,7 @@ import {
 const attacks = standardAttacks(5, 9);
 
 const dionaCombat: CombatAdapter = {
-  stats: ["hp", "hpPercent", "healingBonus"],
+  stats: ["atk", "hp", "hpPercent", "healingBonus"],
   actions: {
     ...attacks.actions,
     aimed: { label: "Aimed shot" },

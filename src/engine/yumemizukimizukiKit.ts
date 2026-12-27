@@ -135,6 +135,7 @@ export default {
           ? "Initial Stellar Swirl average (team)"
           : "Initial Stellar Swirl average (solo contribution)",
         value: result.average,
+        damage: { type: "Stellar Swirl", owner: teammates.length ? "team" : "self" },
       });
     }
     if (s.revelation && (c1 || (enhanced && radiant))) {

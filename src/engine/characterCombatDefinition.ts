@@ -62,7 +62,13 @@ export const combatStats = {
 } satisfies Record<string, Field>;
 
 type CombatAction = { label: string };
-export type Fact = { label: string; value: number | string; unit?: string };
+export type Fact = {
+  label: string;
+  unit?: string;
+} & (
+  | { value: number | string; damage?: never }
+  | { value: number; damage: { type: import("./singleAction").DamageEvent["type"]; owner: "self" | "recipient" | "team" } }
+);
 export const absorbableElements = ["Pyro", "Hydro", "Cryo", "Electro"] as const;
 export type AbsorbableElement = (typeof absorbableElements)[number];
 export function elementField(label: string): Field {

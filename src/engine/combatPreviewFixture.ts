@@ -10,6 +10,7 @@ export function preview(
   constellation: number,
   inputs = {},
   ascension = 6,
+  context?: import("./singleAction").ActionContext,
 ) {
   const kit = kits.find((entry) => entry.slug === slug)!;
   return evaluateCharacterCombat(
@@ -17,6 +18,7 @@ export function preview(
     { ascension, constellation, trained: {} },
     action,
     inputs,
+    context,
   );
 }
 

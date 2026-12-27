@@ -22,7 +22,9 @@ export function KitLibrary() {
     }
   }
   const kit = kits.find((x) => x.slug === slug);
-  const state = kit && resolveKit(kit, { ascension, constellation, trained });
+  const [mastery, setMastery] = useState(false);
+  const progression = { ascension, constellation, trained, tartaglia: mastery };
+  const state = kit && resolveKit(kit, progression);
   return (
     <details
       className="my-5 rounded-xl border border-white/10 bg-[#1c1d26] p-5"
@@ -50,6 +52,7 @@ export function KitLibrary() {
                 onChange={(ev) => {
                   select(ev.target.value);
                   train({});
+                  setMastery(false);
                   unlock(0);
                 }}
               >
@@ -92,6 +95,12 @@ export function KitLibrary() {
               </select>
             </label>
           </div>
+          {slug !== "tartaglia" && kit.talents.some(t => t.slot === "combat1") && (
+            <label>
+              <input type="checkbox" checked={mastery} onChange={ev => setMastery(ev.target.checked)} />
+              {" "}Tartaglia in party (+1 Normal Attack level)
+            </label>
+          )}
           <div className="grid gap-3 my-4 md:grid-cols-3">
             {state.talents
               .filter((t) => t.combat)
@@ -134,7 +143,7 @@ export function KitLibrary() {
                 </div>
               ))}
           </div>
-          <CharacterCombat key={kit.slug} kit={kit} progression={{ ascension, constellation, trained }} />
+          <CharacterCombat key={kit.slug} kit={kit} progression={progression} />
           {state.talents
             .filter((t) => !t.combat)
             .map((t) => (

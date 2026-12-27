@@ -1,3 +1,8 @@
+import {
+  damageSummary,
+  type ActionContext,
+  type DamageEvent,
+} from "../engine/singleAction";
 import { equipmentEffects, huTaoSets } from "../engine/sets";
 import { calculateArtifacts, type ArtifactBuild } from "../engine/artifacts";
 import type { Buff } from "../engine/buffs";
@@ -16,6 +21,7 @@ export const defaults = {
   rank: 5,
   polearm: defaultPolearm,
   talent: 10,
+  mastery: 0,
   skill: 0,
   skillAge: 0,
   aura: 0,
@@ -59,10 +65,14 @@ export function evaluate(
     artifacts?: ArtifactBuild;
     erTarget?: number;
   },
+  context: ActionContext = {},
 ) {
   if (!Number.isInteger(s.skill) || s.skill < 0 || s.skill > 10)
     throw new RangeError("Invalid skill level");
-  const character = huTaoKit(c.kit as Kit, c.levels[s.character].ascension, s);
+  const character = huTaoKit(c.kit as Kit, c.levels[s.character].ascension, {
+    ...s,
+    tartaglia: context.tartaglia ?? !!s.mastery,
+  });
   const aura = (["None", "Hydro", "Cryo", "Electro"] as const)[s.aura];
   if (!aura) throw new RangeError("Invalid aura");
   const artifacts = s.artifacts ? calculateArtifacts(s.artifacts) : undefined;
@@ -97,6 +107,7 @@ export function evaluate(
         })
       : [];
     const hit = huTaoHit({
+      context,
       kind: character.kind,
       element: character.element,
       blossomRatio: character.blossomRatio,
@@ -166,6 +177,19 @@ export function evaluate(
     hit = calculate(false, hit.stats.total.er);
   const proc = passive.proc ? calculate(true) : undefined;
   const procAverage = (proc?.average ?? 0) * passive.chance;
+  const owner = "hutao",
+    target = context.target ?? "enemy";
+  const events: DamageEvent[] = [
+    { owner, target, type: "hit", expected: hit.average },
+  ];
+  if (proc) events.push({ owner, target, type: "proc", expected: procAverage });
+  if (hit.packet)
+    events.push({
+      owner,
+      target,
+      type: "Overloaded",
+      expected: hit.packet.average,
+    });
   return {
     ...hit,
     character,
@@ -177,6 +201,11 @@ export function evaluate(
         hit.effects.reduce((n, x) => n + (x.utility.incomingHealing ?? 0), 0)),
     proc,
     procAverage,
-    combinedAverage: hit.average + procAverage + (hit.packet?.average ?? 0),
+    ...damageSummary(events),
+    grants: character.allyBuffs.map((rule) => ({
+      ...rule,
+      origin: context.time ?? s.skillAge,
+      instance: context.instance,
+    })),
   };
 }
